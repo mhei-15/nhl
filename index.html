@@ -57,6 +57,7 @@
   .foot { font-size: 11px; color: var(--muted); white-space: nowrap; }
 
   .msg { margin: 48px 8px; text-align: center; color: var(--muted); font-size: 15px; line-height: 1.5; }
+  .note { margin: 8px 4px 0; font-size: 12px; color: var(--muted); text-align: center; }
   .msg button { margin-top: 14px; height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid #D1D5DB; background: #FFFFFF; font-size: 14px; font-weight: 600; cursor: pointer; }
   .skeleton { height: 86px; border-radius: 14px; background: linear-gradient(90deg, #ECEDF0 0%, #F6F7F9 50%, #ECEDF0 100%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
   @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
@@ -92,15 +93,18 @@
 <script>
 /* ---------- Settings ---------- */
 const CONFIG = {
-  // Favourite teams, most favourite first.
+  // Favourite NHL teams, most favourite first.
   favourites: ['EDM', 'COL', 'TOR', 'ANA', 'MTL'],
-  // Optional proxy base URL (see README), e.g. 'https://nhl-proxy.yourname.workers.dev'.
-  // Leave empty to call the NHL API directly.
+  // Liiga team shown at the top of every night (its id on liiga.fi ends in ":kalpa").
+  liigaTeam: 'kalpa',
+  // Proxy base URL (see README), e.g. 'https://nhl-proxy.yourname.workers.dev'.
+  // Needed for KalPa's games. NHL games try the NHL API directly if it's empty.
   proxy: ''
 };
 
 /* ---------- Rating ---------- */
 const FAV_POINTS = [40, 34, 28, 22, 16];
+const LIIGA_FAV_POINTS = 40; // KalPa counts like your #1 NHL team
 const NAMES = { ANA:'Ducks', BOS:'Bruins', BUF:'Sabres', CGY:'Flames', CAR:'Hurricanes', CHI:'Blackhawks', COL:'Avalanche',
   CBJ:'Blue Jackets', DAL:'Stars', DET:'Red Wings', EDM:'Oilers', FLA:'Panthers', LAK:'Kings', MIN:'Wild', MTL:'Canadiens',
   NSH:'Predators', NJD:'Devils', NYI:'Islanders', NYR:'Rangers', OTT:'Senators', PHI:'Flyers', PIT:'Penguins', SJS:'Sharks',
@@ -115,27 +119,24 @@ function favPoints(abbrev) {
   return i >= 0 ? (FAV_POINTS[i] ?? 16) : 0;
 }
 
-function rateGame(game) {
-  const a = game.awayTeam || {}, h = game.homeTeam || {};
-  const aScore = num(a.score) ?? 0, hScore = num(h.score) ?? 0;
-  const last = (game.gameOutcome && game.gameOutcome.lastPeriodType) || 'REG';
-  const shootout = last === 'SO';
-
-  // Favourites
-  const fav = favPoints(a.abbrev) + favPoints(h.abbrev);
-
-  // Goals and margin (the shootout winner's extra goal is not a real goal)
-  const totalGoals = aScore + hScore - (shootout ? 1 : 0);
+// Favourites + total goals + goal margin, 0–100.
+function rateScore(fav, aScore, hScore, shootout) {
+  const totalGoals = aScore + hScore - (shootout ? 1 : 0); // the shootout winner's extra goal isn't a real goal
   const margin = Math.abs(aScore - hScore);
   const goalPts = Math.min(30, Math.max(0, totalGoals - 5) * 6);
   const marginPts = Math.min(30, Math.max(0, margin - 2) * 6);
-
   return Math.round(Math.min(100, fav + goalPts + marginPts));
 }
 
+function rateGame(game) { // NHL game from the API
+  const a = game.awayTeam || {}, h = game.homeTeam || {};
+  const last = (game.gameOutcome && game.gameOutcome.lastPeriodType) || 'REG';
+  return rateScore(favPoints(a.abbrev) + favPoints(h.abbrev), num(a.score) ?? 0, num(h.score) ?? 0, last === 'SO');
+}
+
 /* ---------- Dates ---------- */
-function etToday() {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+function dateIn(timeZone, d = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 }
 function addDays(iso, n) {
   const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10);
@@ -143,13 +144,22 @@ function addDays(iso, n) {
 function prettyDate(iso) {
   return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
-const MAX_DATE = etToday();               // games still running tonight (North American time)
-const DEFAULT_DATE = addDays(MAX_DATE, -1); // "last night"
+// Liiga seasons are named by the year they end in: Dec 2026 is in season 2027.
+const liigaSeason = iso => (+iso.slice(5, 7) >= 7 ? +iso.slice(0, 4) + 1 : +iso.slice(0, 4));
+const MAX_DATE = dateIn('America/New_York');   // games still running tonight (North American time)
+const DEFAULT_DATE = addDays(MAX_DATE, -1);     // "last night"
 
 /* ---------- Data ---------- */
 const memCache = {};
 function storageGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function storageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+const proxyBase = () => CONFIG.proxy.replace(/\/$/, '');
+
+async function getJson(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
 
 async function fetchDay(date) {
   if (memCache[date]) return memCache[date];
@@ -157,13 +167,11 @@ async function fetchDay(date) {
   if (stored) { try { return (memCache[date] = JSON.parse(stored)); } catch (e) {} }
 
   const path = '/v1/score/' + date;
-  const bases = CONFIG.proxy ? [CONFIG.proxy.replace(/\/$/, ''), 'https://api-web.nhle.com'] : ['https://api-web.nhle.com'];
+  const bases = CONFIG.proxy ? [proxyBase(), 'https://api-web.nhle.com'] : ['https://api-web.nhle.com'];
   let lastErr;
   for (const base of bases) {
     try {
-      const res = await fetch(base + path);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
+      const data = await getJson(base + path);
       memCache[date] = data;
       const games = data.games || [];
       // Only keep a night on the phone once every game in it is over.
@@ -175,24 +183,70 @@ async function fetchDay(date) {
 }
 const isFinished = g => g.gameState === 'OFF' || g.gameState === 'FINAL';
 
+// KalPa's games for a whole Liiga season, filtered by the proxy. Reused for 15 minutes.
+const liigaCache = {};
+async function fetchLiigaSeason(season) {
+  const hit = liigaCache[season];
+  if (hit && Date.now() - hit.at < 15 * 60 * 1000) return hit.games;
+  if (!CONFIG.proxy) throw new Error('no proxy');
+  const games = await getJson(`${proxyBase()}/liiga/games?season=${season}&team=${encodeURIComponent(CONFIG.liigaTeam)}`);
+  if (!Array.isArray(games)) throw new Error('Unexpected Liiga data');
+  liigaCache[season] = { at: Date.now(), games };
+  return games;
+}
+async function fetchLiigaDay(date) {
+  const games = await fetchLiigaSeason(liigaSeason(date));
+  return games.filter(g => g.start && dateIn('Europe/Helsinki', new Date(g.start)) === date);
+}
+
+/* ---------- One shape for NHL and Liiga games ---------- */
+function fromNhl(g) {
+  const last = (g.gameOutcome && g.gameOutcome.lastPeriodType) || 'REG';
+  const team = t => {
+    const ab = t.abbrev || '?';
+    return { ab, name: NAMES[ab] || txt(t.name) || txt(t.commonName) || ab,
+      logo: t.logo || ('https://assets.nhle.com/logos/nhl/svg/' + ab + '_light.svg'),
+      score: num(t.score) ?? 0, fav: CONFIG.favourites.includes(ab) };
+  };
+  const finished = isFinished(g);
+  return { away: team(g.awayTeam || {}), home: team(g.homeTeam || {}), finished,
+    live: g.gameState === 'LIVE' || g.gameState === 'CRIT',
+    status: last === 'OT' ? 'Final/OT' : last === 'SO' ? 'Final/SO' : 'Final',
+    rating: finished ? rateGame(g) : 0 };
+}
+
+function fromLiiga(g) {
+  const ft = String(g.finishedType || '');
+  const shootout = /WINNING_SHOT|SHOOTOUT/i.test(ft), overtime = /EXTENDED|OVERTIME/i.test(ft);
+  const team = t => {
+    const name = t.teamName || '?';
+    const slug = String(t.teamId || '').split(':').pop().toLowerCase();
+    const logos = t.logos || {};
+    return { ab: name.replace(/[^A-Za-zÅÄÖåäö]/g, '').slice(0, 3).toUpperCase(), name,
+      logo: logos.lightBg || logos.lightBgOriginal || logos.darkBg || '',
+      score: num(t.goals) ?? 0, fav: slug === CONFIG.liigaTeam };
+  };
+  const away = team(g.awayTeam || {}), home = team(g.homeTeam || {});
+  const finished = g.ended === true;
+  return { away, home, finished, live: !finished && g.started === true,
+    status: shootout ? 'Final/SO' : overtime ? 'Final/OT' : 'Final',
+    rating: finished ? rateScore(LIIGA_FAV_POINTS, away.score, home.score, shootout) : 0 };
+}
+
 /* ---------- Rendering ---------- */
-const state = { date: DEFAULT_DATE, revealed: false, data: null, error: null, loading: true };
+const state = { date: DEFAULT_DATE, revealed: false, nhl: null, liiga: null, error: null, liigaError: null, loading: true };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const STAR = '<svg class="star" width="14" height="14" viewBox="0 0 24 24" fill="#D97706" role="img" aria-label="Favourite"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>';
 
-function teamRow(t, score, other, show) {
-  const ab = t.abbrev || '?';
-  const name = NAMES[ab] || txt(t.name) || txt(t.commonName) || ab;
-  const logo = t.logo || ('https://assets.nhle.com/logos/nhl/svg/' + ab + '_light.svg');
-  const fav = CONFIG.favourites.includes(ab);
+function teamRow(t, other, show) {
   const scoreHtml = show
-    ? `<span class="score${score < other ? ' lose' : ''}">${esc(score)}</span>`
+    ? `<span class="score${t.score < other.score ? ' lose' : ''}">${esc(t.score)}</span>`
     : `<span class="hidden-score" aria-label="Score hidden"></span>`;
-  return `<div class="team">
-    <img class="logo" src="${esc(logo)}" alt="" data-ab="${esc(ab)}" onerror="logoFail(this)">
-    <span class="name">${esc(name)}</span>${fav ? STAR : ''}<span class="spacer"></span>${scoreHtml}
-  </div>`;
+  const logo = t.logo
+    ? `<img class="logo" src="${esc(t.logo)}" alt="" data-ab="${esc(t.ab)}" onerror="logoFail(this)">`
+    : `<span class="badge">${esc(t.ab)}</span>`;
+  return `<div class="team">${logo}<span class="name">${esc(t.name)}</span>${t.fav ? STAR : ''}<span class="spacer"></span>${scoreHtml}</div>`;
 }
 
 // If a logo can't load, show the team's abbreviation instead.
@@ -212,23 +266,18 @@ function meter(r) {
   return `<div class="meter" role="img" aria-label="Interest: ${level}">${bars}</div>`;
 }
 
-function statusText(g) {
-  const last = (g.gameOutcome && g.gameOutcome.lastPeriodType) || 'REG';
-  return last === 'OT' ? 'Final/OT' : last === 'SO' ? 'Final/SO' : 'Final';
-}
-
-function card(g, finished) {
-  const a = g.awayTeam || {}, h = g.homeTeam || {};
-  const as = num(a.score) ?? 0, hs = num(h.score) ?? 0;
-  const show = finished && state.revealed;
-  const side = finished
-    ? `${meter(g._rating)}${state.revealed ? `<span class="foot">${statusText(g)}</span>` : ''}`
-    : `<span class="foot">${g.gameState === 'LIVE' || g.gameState === 'CRIT' ? 'Still playing' : 'Not started'}</span>`;
+function card(g) {
+  const show = g.finished && state.revealed;
+  const side = g.finished
+    ? `${meter(g.rating)}${state.revealed ? `<span class="foot">${g.status}</span>` : ''}`
+    : `<span class="foot">${g.live ? 'Still playing' : 'Not started'}</span>`;
   return `<article class="card">
-    <div class="teams">${teamRow(a, as, hs, show)}${teamRow(h, hs, as, show)}</div>
+    <div class="teams">${teamRow(g.away, g.home, show)}${teamRow(g.home, g.away, show)}</div>
     <div class="side">${side}</div>
   </article>`;
 }
+
+const byRating = (x, y) => y.rating - x.rating;
 
 function render() {
   const { date } = state;
@@ -243,7 +292,9 @@ function render() {
     list.innerHTML = '<h2>&nbsp;</h2>' + '<div class="skeleton"></div>'.repeat(5);
     return;
   }
-  if (state.error) {
+
+  const liiga = (state.liiga || []).map(fromLiiga);
+  if (state.error && !liiga.length) {
     $('dateSub').innerHTML = '&nbsp;';
     list.innerHTML = `<div class="msg">Couldn't load the games.<br><small>${esc(state.error)}</small><br>
       <small>If this keeps happening, the NHL site may be blocking the browser. The README explains the proxy fix.</small><br>
@@ -252,42 +303,45 @@ function render() {
     return;
   }
 
-  const games = state.data.games || [];
-  const done = games.filter(isFinished);
-  const notDone = games.filter(g => !isFinished(g));
-  done.forEach(g => { g._rating = rateGame(g); });
-  done.sort((x, y) => y._rating - x._rating);
-  const isFav = g => CONFIG.favourites.includes((g.awayTeam || {}).abbrev) || CONFIG.favourites.includes((g.homeTeam || {}).abbrev);
+  const nhl = ((state.nhl && state.nhl.games) || []).map(fromNhl);
+  const done = nhl.filter(g => g.finished).sort(byRating);
+  const notDone = nhl.filter(g => !g.finished);
+  const isFav = g => g.away.fav || g.home.fav;
   const favs = done.filter(isFav), rest = done.filter(g => !isFav(g));
 
-  const n = games.length;
+  const n = nhl.length + liiga.length;
+  const doneCount = done.length + liiga.filter(g => g.finished).length;
   $('dateSub').textContent = !n ? 'No games this night'
-    : !done.length ? `${n} game${n === 1 ? '' : 's'} · none finished yet`
-    : notDone.length ? `${done.length} finished · ${notDone.length} not finished`
+    : !doneCount ? `${n} game${n === 1 ? '' : 's'} · none finished yet`
+    : doneCount < n ? `${doneCount} finished · ${n - doneCount} not finished`
     : `${n} game${n === 1 ? '' : 's'} · swipe for other nights`;
 
   let html = '';
-  if (favs.length) html += '<h2>Your teams</h2>' + favs.map(g => card(g, true)).join('');
-  if (rest.length) html += `<h2>${favs.length ? 'Rest of the night' : 'All games'}</h2>` + rest.map(g => card(g, true)).join('');
-  if (notDone.length) html += '<h2>Not finished yet</h2>' + notDone.map(g => card(g, false)).join('');
-  if (!n) html = '<div class="msg">No NHL games were played this night.<br>Swipe or tap the arrow for another night.</div>';
+  if (liiga.length) html += '<h2>KalPa · Liiga</h2>' + liiga.map(card).join('');
+  if (favs.length) html += '<h2>Your NHL teams</h2>' + favs.map(card).join('');
+  if (rest.length) html += `<h2>${favs.length ? 'Rest of the NHL' : 'NHL'}</h2>` + rest.map(card).join('');
+  if (notDone.length) html += '<h2>NHL · not finished yet</h2>' + notDone.map(card).join('');
+  if (state.error) html += `<div class="msg">Couldn't load the NHL games.<br><small>${esc(state.error)}</small><br><button id="retry">Try again</button></div>`;
+  else if (!nhl.length) html += `<div class="msg">${liiga.length ? 'No NHL games this night.' : 'No games this night.<br>Swipe or tap the arrow for another night.'}</div>`;
+  if (state.liigaError) html += `<p class="note">${esc(state.liigaError)}</p>`;
   list.innerHTML = html;
+  if ($('retry')) $('retry').onclick = () => load(state.date);
 }
 
 let loadToken = 0;
 async function load(date) {
   const token = ++loadToken;
-  state.date = date; state.loading = true; state.error = null; state.data = null;
+  Object.assign(state, { date, loading: true, error: null, liigaError: null, nhl: null, liiga: null });
   if (location.hash.slice(1) !== date) history.replaceState(null, '', '#' + date);
   render();
-  try {
-    const data = await fetchDay(date);
-    if (token !== loadToken) return;
-    state.data = data;
-  } catch (e) {
-    if (token !== loadToken) return;
-    state.error = (e && e.message) || 'Network error';
-  }
+  const [nhl, liiga] = await Promise.allSettled([fetchDay(date), fetchLiigaDay(date)]);
+  if (token !== loadToken) return;
+  if (nhl.status === 'fulfilled') state.nhl = nhl.value;
+  else state.error = (nhl.reason && nhl.reason.message) || 'Network error';
+  if (liiga.status === 'fulfilled') state.liiga = liiga.value;
+  else state.liigaError = liiga.reason && liiga.reason.message === 'no proxy'
+    ? 'KalPa games need the proxy. See the README.'
+    : "Couldn't load KalPa's games.";
   state.loading = false;
   render();
 }
