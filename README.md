@@ -1,4 +1,4 @@
-# NHL Last Night
+# Hoki
 
 A one-page mobile web app that lists last night's NHL games, plus KalPa's Liiga game, without scores. Games are ranked by how worth watching they are.
 
@@ -24,15 +24,15 @@ const CONFIG = {
 
 | Part | Points |
 |---|---|
-| Favourite team playing | NHL: #1 40, #2 34, #3 28, #4 22, #5 16 (both teams added together). KalPa: 40 |
+| Favourite team playing | NHL: #1 40, #2 34, #3 28, #4 22, #5 16 (both teams added together) |
 | Total goals | 6 per goal above 5, max 30 (10 goals = 30) |
 | Goal margin | 6 per goal above a 2-goal margin, max 30 (6-goal margin = 24) |
 
-A shootout winner's extra goal isn't counted as a goal. To tune the rating, change `FAV_POINTS`, `LIIGA_FAV_POINTS` and the numbers in `rateScore()` in `index.html`.
+A shootout winner's extra goal isn't counted as a goal. To tune the rating, change `FAV_POINTS` and the numbers in `rateScore()` in `index.html`.
 
 The meter shows 10 bars, one per 10 points. It's orange at 70+, amber at 40–69, and grey below 40.
 
-The list order is: KalPa's game, your NHL teams' games, then the rest of the NHL.
+The list order is: KalPa's game (always first, with no meter), your NHL teams' games, then the rest of the NHL.
 
 ## Using it
 

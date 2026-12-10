@@ -1,6 +1,6 @@
 {
-  "name": "NHL Last Night",
-  "short_name": "Last Night",
+  "name": "Hoki",
+  "short_name": "Hoki",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
