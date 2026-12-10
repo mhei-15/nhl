@@ -5,6 +5,7 @@ A one-page mobile web app that lists last night's NHL games, plus KalPa's Liiga 
 ## Files
 
 - `index.html`: the whole app. No build step.
+- `icon.svg`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `manifest.webmanifest`: the app icon, used in the browser tab, the header and on the home screen (iPhone and Android).
 - `proxy-worker.js`: a Cloudflare Worker. KalPa's games need it. NHL games only need it if the NHL API blocks the browser.
 
 ## Settings
