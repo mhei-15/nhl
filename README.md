@@ -39,7 +39,7 @@ A shootout winner's extra goal isn't counted as a goal. To tune the rating, chan
 
 The meter is orange at 7+ bars, amber at 4–6, and grey at 3 or fewer.
 
-The list order is: KalPa's game (always first, with no meter), your NHL teams' games, then the rest of the NHL.
+The list order is: KalPa's game (always first, with no meter), then your NHL teams' games in the order of `favourites` (Oilers first) whatever their rating, then the rest of the NHL by rating. When two favourites play each other, the higher-ranked one decides the spot.
 
 ## Using it
 

@@ -312,7 +312,14 @@ function render() {
   const done = nhl.filter(g => g.finished).sort(byRating);
   const notDone = nhl.filter(g => !g.finished);
   const isFav = g => g.away.fav || g.home.fav;
-  const favs = done.filter(isFav), rest = done.filter(g => !isFav(g));
+  // Favourite games go in the order of CONFIG.favourites (Oilers first), whatever their rating.
+  // When two favourites meet, the higher-ranked one decides. Equal rank falls back to rating.
+  const favRank = g => Math.min(...[g.away.ab, g.home.ab].map(ab => {
+    const i = CONFIG.favourites.indexOf(ab);
+    return i < 0 ? Infinity : i;
+  }));
+  const favs = done.filter(isFav).sort((x, y) => favRank(x) - favRank(y) || byRating(x, y));
+  const rest = done.filter(g => !isFav(g));
 
   const n = nhl.length + liiga.length;
   const doneCount = done.length + liiga.filter(g => g.finished).length;
