@@ -20,17 +20,24 @@ const CONFIG = {
 };
 ```
 
-## How the interest rating works (0–100)
+## How the interest rating works (0–10 bars)
 
-| Part | Points |
-|---|---|
-| Favourite team playing | NHL: #1 40, #2 34, #3 28, #4 22, #5 16 (both teams added together) |
-| Total goals | 6 per goal above 5, max 30 (10 goals = 30) |
-| Goal margin | 6 per goal above a 2-goal margin, max 30 (6-goal margin = 24) |
+The rating is tuned to these examples (no favourite playing):
 
-A shootout winner's extra goal isn't counted as a goal. To tune the rating, change `FAV_POINTS` and the numbers in `rateScore()` in `index.html`.
+| Score | 2–1 | 4–1 | 3–0 | 5–4 | 6–0 | 7–6 | 9–2 | 10–3 |
+|---|---|---|---|---|---|---|---|---|
+| Bars | 1 | 2 | 2 | 3 | 6 | 7 | 8 | 9 |
 
-The meter shows 10 bars, one per 10 points. It's orange at 70+, amber at 40–69, and grey below 40.
+How it's worked out:
+
+- **Goals part:** 6 × ((total goals − 3) ÷ 10)². It grows faster the more goals there are.
+- **Margin part:** 4.5 × ((margin − 1) ÷ 5)^1.6. It grows faster for bigger blowouts.
+- **Combined:** 1 + the bigger part + 30% of the smaller part.
+- **Favourites:** +2 bars when at least one of your favourite NHL teams plays (once per game). The total is capped at 10.
+
+A shootout winner's extra goal isn't counted as a goal. To tune the rating, change `rateScore()` and `FAV_BONUS` in `index.html`.
+
+The meter is orange at 7+ bars, amber at 4–6, and grey at 3 or fewer.
 
 The list order is: KalPa's game (always first, with no meter), your NHL teams' games, then the rest of the NHL.
 
