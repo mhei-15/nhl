@@ -44,8 +44,8 @@ The list order is: KalPa's game (always first, with no meter), then your NHL tea
 ## Using it
 
 - Swipe right or tap ‹ for earlier nights. Swipe left or tap › to go forward. The list follows your finger and slides to the new night; let go early and it springs back.
-- "Today" appears when you're on another night and jumps back to the latest night (the one the app opens on).
-- "Show scores" reveals all scores. It always starts hidden.
+- The latest night (the one the app opens on) has a "Today" tag next to the date. On other nights, a "Go to today" button at the top jumps back to it.
+- The "Show scores" button floats at the bottom of the screen, within easy reach of your thumb. It reveals all scores and always starts hidden.
 - The date is in the address (`#2026-12-08`), so you can bookmark a night.
 - "Last night" means yesterday in North American Eastern time. On a Helsinki morning, that's the night whose games just ended.
 - A night's KalPa game is the one played that evening in Finland. For example, "Tue, Dec 8" shows KalPa's Tuesday evening game and the NHL games from Tuesday night.

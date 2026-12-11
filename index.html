@@ -33,11 +33,21 @@
   .brand img { border-radius: 7px; flex-shrink: 0; }
   .brand-text { overflow: hidden; text-overflow: ellipsis; }
   .brand { display: flex; align-items: center; gap: 10px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--cond); font-weight: 700; font-size: 16px; letter-spacing: 0.12em; color: var(--accent); }
-  .actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-  .today { height: 44px; padding: 0 14px; border-radius: 22px; border: none; background: #FFF1E7; color: var(--accent); font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-  .reveal { flex-shrink: 0; white-space: nowrap; height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #D1D5DB; background: #FFFFFF; color: var(--ink);
-    display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
-  .reveal[aria-pressed="true"] { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
+  .header-top { min-height: 44px; }
+  .today { flex-shrink: 0; height: 44px; padding: 0 16px 0 12px; border-radius: 22px; border: none; background: var(--accent); color: #FFFFFF;
+    display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(194,65,12,0.35); }
+  .today:active { transform: translateY(1px); box-shadow: 0 1px 3px rgba(194,65,12,0.35); }
+  .date-top { display: flex; align-items: center; gap: 8px; }
+  .tag { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); background: #FFF1E7;
+    border-radius: 6px; padding: 3px 7px; line-height: 1; }
+  .bottom-bar { position: fixed; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 6;
+    display: flex; justify-content: center; pointer-events: none; }
+  .bottom-bar .reveal { pointer-events: auto; }
+  .reveal { height: 52px; min-width: 200px; padding: 0 24px; border-radius: 26px; border: 1px solid var(--ink); background: var(--ink); color: #FFFFFF;
+    display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    box-shadow: 0 6px 20px rgba(17,24,39,0.28); }
+  .reveal[aria-pressed="true"] { background: #FFFFFF; color: var(--ink); }
   .nav { width: 44px; height: 44px; border-radius: 22px; border: none; background: #F3F4F6; color: var(--ink);
     display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .nav:disabled { color: #C4C8CE; cursor: default; }
@@ -45,7 +55,7 @@
   .date-main { font-family: var(--cond); font-weight: 700; font-size: 30px; line-height: 1; }
   .date-sub { font-size: 13px; color: var(--muted); }
 
-  main { will-change: transform; flex: 1; padding: 4px 16px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; touch-action: pan-y; }
+  main { will-change: transform; flex: 1; padding: 4px 16px calc(96px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; touch-action: pan-y; }
   h2 { margin: 12px 0 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #4B5563; }
 
   .card { background: var(--card); border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 14px; box-shadow: 0 1px 2px rgba(17,24,39,0.06); }
@@ -76,22 +86,22 @@
 <body>
 <div class="app">
   <header>
-    <div class="row">
+    <div class="row header-top">
       <span class="brand"><img src="icon.svg" alt="" width="30" height="30"><span class="brand-text">HOKI</span></span>
-      <div class="actions">
-        <button class="today" id="today" hidden>Today</button>
-        <button class="reveal" id="reveal" aria-pressed="false">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
-          <span id="revealLabel">Show scores</span>
-        </button>
-      </div>
+      <button class="today" id="today" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+        <span>Go to today</span>
+      </button>
     </div>
     <div class="row">
       <button class="nav" id="prev" aria-label="Previous night">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
       <div class="date">
-        <span class="date-main" id="dateMain">…</span>
+        <div class="date-top">
+          <span class="date-main" id="dateMain">…</span>
+          <span class="tag" id="todayTag" hidden>Today</span>
+        </div>
         <span class="date-sub" id="dateSub">&nbsp;</span>
       </div>
       <button class="nav" id="next" aria-label="Next night">
@@ -100,6 +110,12 @@
     </div>
   </header>
   <main id="list" aria-live="polite"></main>
+</div>
+<div class="bottom-bar">
+  <button class="reveal" id="reveal" aria-pressed="false">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+    <span id="revealLabel">Show scores</span>
+  </button>
 </div>
 
 <script>
@@ -295,6 +311,7 @@ function render() {
   $('dateMain').textContent = prettyDate(date);
   $('next').disabled = date >= MAX_DATE;
   $('today').hidden = date === DEFAULT_DATE;
+  $('todayTag').hidden = date !== DEFAULT_DATE;
   $('reveal').setAttribute('aria-pressed', String(state.revealed));
   $('revealLabel').textContent = state.revealed ? 'Hide scores' : 'Show scores';
   const list = $('list');
