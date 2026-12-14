@@ -72,6 +72,7 @@ export default {
       const teams = ((data && data.season) || []).map((t) => ({
         teamId: t.teamId, teamName: t.teamName, logos: t.teamLogos, ranking: t.ranking,
         games: t.games, points: t.points, goals: t.goals, goalsAgainst: t.goalsAgainst,
+        wins: t.wins, overtimeWins: t.overtimeWins, losses: t.losses, overtimeLosses: t.overtimeLosses, ties: t.ties,
       }));
       return new Response(JSON.stringify(teams), { headers: jsonHeaders(600) });
     }

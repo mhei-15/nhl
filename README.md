@@ -82,11 +82,11 @@ Team logos come from the NHL's and Liiga's own servers. The NHL logo on the tab 
 The floating bar at the bottom of the screen switches between:
 
 - **Games**: the nights, as described above.
-- **NHL**: the standings, by division, as the wild-card race (each division's top 3, then the rest of the conference) or as one league table. A line marks the playoff spots. Your favourite teams are starred.
-- **Liiga**: the regular-season table. Lines mark the quarter-final spots (1–6) and the first playoff round (7–10). KalPa is starred.
-- **Stats**: the NHL scoring leaders: the top 50 skaters of the regular season by points, goals or assists. Players on your favourite teams are starred.
+- **NHL**: the standings as one league table (the default), by division, or as the wild-card race (each division's top 3, then the rest of the conference). A line marks the playoff spots.
+- **Liiga**: the regular-season table, with the same columns as the NHL (W counts overtime and shootout wins, L is losses in regulation, OT is overtime and shootout losses). Lines mark the quarter-final spots (1–6) and the first playoff round (7–10).
+- **Stats**: the NHL scoring leaders: the top 50 skaters of the regular season by points, goals or assists.
 
-The address follows the tab (`#nhl`, `#liiga`, `#stats`), so you can bookmark one. The app remembers the last choice above the NHL table and the Stats list. Pull down to reload a table; tables also reload by themselves when they're over 5 minutes old.
+The address follows the tab (`#nhl`, `#liiga`, `#stats`), so you can bookmark one. The NHL table always opens on League; the app remembers the last choice above the Stats list. The pill behind the current tab and choice slides between them, and the page slides along with it. Pull down to reload a table; tables also reload by themselves when they're over 5 minutes old.
 
 Heads-up: the standings and stats include last night's results, so they can give away scores you haven't watched yet.
 

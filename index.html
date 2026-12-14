@@ -86,27 +86,33 @@
   /* Tabs at the bottom of the screen */
   .tabbar { position: fixed; left: 0; right: 0; bottom: var(--tab-bottom); z-index: 7; display: flex; justify-content: center;
     padding: 0 14px; pointer-events: none; }
-  .tabbar-inner { pointer-events: auto; width: 100%; max-width: 440px; height: var(--tab-h); display: flex; gap: 2px; padding: 5px;
+  .tabbar-inner { pointer-events: auto; position: relative; width: 100%; max-width: 440px; height: var(--tab-h); display: flex; padding: 5px;
     border-radius: calc(var(--tab-h) / 2); background: rgba(255,255,255,0.82); border: 1px solid rgba(17,24,39,0.07);
     -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
     box-shadow: 0 10px 30px rgba(17,24,39,0.14), 0 1px 3px rgba(17,24,39,0.08); }
-  .tab { flex: 1; min-width: 0; border: none; border-radius: calc((var(--tab-h) - 10px) / 2); background: transparent; color: var(--muted);
+  /* The pill behind the current tab slides from tab to tab (moved by setPill() in the script). */
+  .tab-pill, .seg-pill { position: absolute; top: 0; left: 0; pointer-events: none; will-change: transform;
+    transition: transform 380ms cubic-bezier(.3,1.25,.5,1), width 380ms cubic-bezier(.3,1.25,.5,1); }
+  .tab-pill { top: 5px; bottom: 5px; border-radius: calc((var(--tab-h) - 10px) / 2); background: #FFF1E7; }
+  .tab { position: relative; flex: 1; min-width: 0; border: none; background: transparent; color: var(--muted);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0;
     font-size: 11px; font-weight: 600; letter-spacing: 0.01em; cursor: pointer;
-    transition: background-color 200ms ease, color 200ms ease, transform 120ms ease; }
+    transition: color 250ms ease, transform 120ms ease; }
   .tab > svg { width: 24px; height: 24px; }
   .tab:active { transform: scale(0.95); }
-  .tab[aria-current="page"] { color: var(--accent); background: #FFF1E7; }
-  .tab-logo { width: 30px; height: 24px; object-fit: contain; filter: grayscale(1); opacity: 0.55; transition: filter 200ms ease, opacity 200ms ease; }
+  .tab[aria-current="page"] { color: var(--accent); }
+  .tab-logo { width: 30px; height: 24px; object-fit: contain; filter: grayscale(1); opacity: 0.55; transition: filter 250ms ease, opacity 250ms ease; }
   .tab[aria-current="page"] .tab-logo { filter: none; opacity: 1; }
-  @media (prefers-reduced-motion: reduce) { .tab, .tab-logo { transition: none; } .tab:active { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .tab, .tab-logo, .tab-pill, .seg-pill, .seg button { transition: none; } .tab:active { transform: none; } }
 
   /* Title and choices at the top of the table tabs */
   .title { display: flex; flex-direction: column; align-items: center; gap: 4px; }
   .title .date-main { font-size: 26px; }
-  .seg { display: flex; background: #F3F4F6; border-radius: 12px; padding: 3px; gap: 2px; }
-  .seg button { flex: 1; height: 36px; border: none; border-radius: 9px; background: none; color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; }
-  .seg button[aria-pressed="true"] { background: #FFFFFF; color: var(--ink); box-shadow: 0 1px 2px rgba(17,24,39,0.12); }
+  .seg { position: relative; display: flex; background: #F3F4F6; border-radius: 12px; padding: 3px; }
+  .seg-pill { top: 3px; bottom: 3px; border-radius: 9px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(17,24,39,0.14); }
+  .seg button { position: relative; flex: 1; height: 36px; border: none; border-radius: 9px; background: none; color: var(--muted); font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: color 250ms ease; }
+  .seg button[aria-pressed="true"] { color: var(--ink); }
 
   /* Standings and scorers */
   .table-card { background: var(--card); border-radius: 14px; box-shadow: 0 1px 2px rgba(17,24,39,0.06); overflow: hidden; }
@@ -121,15 +127,12 @@
   .st .nm { text-align: left; width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .st td.num.pts { font-weight: 700; color: var(--ink); }
   .st td.num { width: 30px; color: #374151; }
-  .st td.gd { width: 38px; }
   .who { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .who .logo { width: 24px; height: 24px; }
   .who .badge { width: 24px; height: 20px; font-size: 11px; }
   .who-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .who-sub { display: block; font-size: 11px; color: var(--muted); }
   .clinch { font-size: 11px; color: var(--muted); margin-left: 4px; }
-  .st tr.fav td { background: #FFF7ED; }
-  .st tr.fav .who-text { font-weight: 600; }
   .st tr.cut td { border-bottom: 2px solid #D1D5DB; }
   .legend { margin: 6px 4px 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
 
@@ -185,6 +188,7 @@
 </div>
 <nav class="tabbar" aria-label="Sections">
   <div class="tabbar-inner">
+    <span class="tab-pill" id="tabPill" aria-hidden="true"></span>
     <button class="tab" data-tab="games" aria-current="page">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>
       <span>Games</span>
@@ -355,16 +359,17 @@ function fromLiiga(g) {
 
 /* ---------- Rendering ---------- */
 const TABS = ['games', 'nhl', 'liiga', 'stats'];
-// The choices above the NHL table and the scorers list. The last one picked is remembered.
+// The choices above the NHL table and the Stats list. The first one is the default.
+// The app remembers the Stats choice; the NHL table always opens on League.
 const SEGS = {
-  nhl: { key: 'nhlView', options: [['division', 'Division'], ['wildcard', 'Wild card'], ['league', 'League']] },
-  stats: { key: 'scorerSort', options: [['points', 'Points'], ['goals', 'Goals'], ['assists', 'Assists']] }
+  nhl: { key: 'nhlView', options: [['league', 'League'], ['division', 'Division'], ['wildcard', 'Wild card']] },
+  stats: { key: 'scorerSort', remember: true, options: [['points', 'Points'], ['goals', 'Goals'], ['assists', 'Assists']] }
 };
-const remembered = (seg, fallback) => {
-  const v = storageGet('hoki-' + SEGS[seg].key);
-  return SEGS[seg].options.some(o => o[0] === v) ? v : fallback;
+const remembered = seg => {
+  const v = SEGS[seg].remember && storageGet('hoki-' + SEGS[seg].key);
+  return SEGS[seg].options.some(o => o[0] === v) ? v : SEGS[seg].options[0][0];
 };
-const state = { tab: 'games', nhlView: remembered('nhl', 'division'), scorerSort: remembered('stats', 'points'),
+const state = { tab: 'games', nhlView: remembered('nhl'), scorerSort: remembered('stats'),
   date: today(), revealed: false, nhl: null, liiga: null, error: null, liigaError: null, loading: true };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -412,7 +417,7 @@ const byRating = (x, y) => y.rating - x.rating;
 
 function render() {
   const games = state.tab === 'games';
-  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-current', b.dataset.tab === state.tab ? 'page' : 'false'));
+  renderTabs();
   $('dateRow').hidden = !games;
   $('revealBar').hidden = !games;
   $('titleRow').hidden = games;
@@ -543,49 +548,109 @@ function loadView(key, { force = false } = {}) {
     data => { Object.assign(v, { data, error: null, at: Date.now() }); },
     e => { v.error = e && e.message === 'no proxy' ? 'This needs the proxy. See the README.' : (e && e.message) || 'Network error'; }
   ).finally(() => { v.loading = null; render(); });
-  if (!v.data) render(); // show the skeleton
   return v.loading;
 }
 
-function setTab(tab) {
-  if (tab === state.tab) { window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }); return; }
-  state.tab = tab;
-  history.replaceState(null, '', '#' + (tab === 'games' ? state.date : tab));
-  window.scrollTo(0, 0);
-  setX(0, false);
-  if (tab !== 'games') loadView(viewKey());
-  render();
+// Slide a pill behind the chosen button. Without animate it jumps there (first showing, resizes).
+function setPill(pill, button, animate) {
+  if (!button) return;
+  if (!animate) pill.style.transition = 'none';
+  pill.style.width = button.offsetWidth + 'px';
+  pill.style.transform = `translateX(${button.offsetLeft}px)`;
+  if (!animate) { void pill.offsetWidth; pill.style.transition = ''; }
+}
+
+let pillsPlaced = false;
+function renderTabs() {
+  let current = null;
+  document.querySelectorAll('.tab').forEach(b => {
+    b.setAttribute('aria-current', b.dataset.tab === state.tab ? 'page' : 'false');
+    if (b.dataset.tab === state.tab) current = b;
+  });
+  setPill($('tabPill'), current, pillsPlaced);
+  pillsPlaced = true;
 }
 
 function renderSeg() {
-  const seg = SEGS[state.tab];
-  $('seg').hidden = !seg;
-  if (!seg) return;
-  $('seg').innerHTML = seg.options.map(([value, label]) =>
-    `<button data-value="${value}" aria-pressed="${state[seg.key] === value}">${label}</button>`).join('');
+  const seg = SEGS[state.tab], el = $('seg');
+  el.hidden = !seg;
+  if (!seg) { el.dataset.tab = ''; return; }
+  const fresh = el.dataset.tab !== state.tab; // a different tab's choices: build them, and don't slide the pill in
+  if (fresh) {
+    el.dataset.tab = state.tab;
+    el.innerHTML = '<span class="seg-pill" aria-hidden="true"></span>' + seg.options.map(([value, label]) =>
+      `<button data-value="${value}">${label}</button>`).join('');
+  }
+  let current = null;
+  el.querySelectorAll('button').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.value === state[seg.key]));
+    if (b.dataset.value === state[seg.key]) current = b;
+  });
+  setPill(el.querySelector('.seg-pill'), current, !fresh);
 }
+
+// Fade and nudge the list out, change what's shown, then bring it back in from the other side.
+// dir +1 = moving right (to a later tab or choice), -1 = moving left.
+const SWAP_OUT_MS = 120, SWAP_IN_MS = 260;
+let swapToken = 0;
+async function swapList(dir) {
+  const token = ++swapToken;
+  if (reduceMotion) { window.scrollTo(0, 0); render(); return; }
+  list.style.transition = `opacity ${SWAP_OUT_MS}ms ease, transform ${SWAP_OUT_MS}ms ease`;
+  list.style.opacity = '0';
+  list.style.transform = `translateX(${-dir * 18}px)`;
+  await wait(SWAP_OUT_MS);
+  if (token !== swapToken) return; // a newer tap took over
+  window.scrollTo(0, 0);
+  render();
+  list.style.transition = 'none';
+  list.style.transform = `translateX(${dir * 18}px)`;
+  void list.offsetWidth; // let the browser apply the start position before animating
+  list.style.transition = `opacity ${SWAP_IN_MS}ms ease, transform ${SWAP_IN_MS}ms cubic-bezier(.2,.7,.2,1)`;
+  list.style.opacity = '';
+  list.style.transform = '';
+}
+
+function setTab(tab) {
+  if (sliding) return;
+  if (tab === state.tab) { window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }); return; }
+  const dir = Math.sign(TABS.indexOf(tab) - TABS.indexOf(state.tab));
+  state.tab = tab;
+  history.replaceState(null, '', '#' + (tab === 'games' ? state.date : tab));
+  renderTabs(); // the pill starts moving straight away
+  if (tab !== 'games') loadView(viewKey());
+  swapList(dir);
+}
+
 $('seg').onclick = e => {
   const b = e.target.closest('button'), seg = SEGS[state.tab];
   if (!b || !seg || state[seg.key] === b.dataset.value) return;
+  const values = seg.options.map(o => o[0]);
+  const dir = Math.sign(values.indexOf(b.dataset.value) - values.indexOf(state[seg.key]));
   state[seg.key] = b.dataset.value;
-  storageSet('hoki-' + seg.key, b.dataset.value);
-  window.scrollTo(0, 0);
+  if (seg.remember) storageSet('hoki-' + seg.key, b.dataset.value);
+  renderSeg();
   loadView(viewKey());
-  render();
+  swapList(dir);
 };
 
+// Keep the pills under their buttons when the screen turns or the fonts load.
+const placePills = () => { renderTabs(); if (state.tab !== 'games') renderSeg(); };
+window.addEventListener('resize', () => { pillsPlaced = false; placePills(); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { pillsPlaced = false; placePills(); });
+
 // A team or player with a logo, a name and an optional second line.
-function who(logo, ab, name, { sub = '', fav = false, extra = '' } = {}) {
+function who(logo, ab, name, { sub = '', extra = '' } = {}) {
   const img = logo
     ? `<img class="logo" src="${esc(logo)}" alt="" data-ab="${esc(ab)}" onerror="logoFail(this)">`
     : `<span class="badge">${esc(ab)}</span>`;
-  return `<div class="who">${img}<span class="who-text">${esc(name)}${extra}${sub ? `<span class="who-sub">${esc(sub)}</span>` : ''}</span>${fav ? STAR : ''}</div>`;
+  return `<div class="who">${img}<span class="who-text">${esc(name)}${extra}${sub ? `<span class="who-sub">${esc(sub)}</span>` : ''}</span></div>`;
 }
 
-// cols: [header, class] pairs. rows: { rank, who, cells, fav, cut } where cut draws a line under the row.
+// cols: [header, class] pairs. rows: { rank, who, cells, cut } where cut draws a line under the row.
 function table(cols, rows) {
   const head = `<tr><th class="rk">#</th><th class="nm">${cols.nameHead || 'Team'}</th>${cols.list.map(([h, c]) => `<th class="${c || ''}">${h}</th>`).join('')}</tr>`;
-  const body = rows.map(r => `<tr class="${r.fav ? 'fav' : ''}${r.cut ? ' cut' : ''}"><td class="rk">${r.rank}</td><td class="nm">${r.who}</td>${
+  const body = rows.map(r => `<tr${r.cut ? ' class="cut"' : ''}><td class="rk">${r.rank}</td><td class="nm">${r.who}</td>${
     r.cells.map((v, i) => `<td class="num ${cols.list[i][1] || ''}">${v}</td>`).join('')}</tr>`).join('');
   return `<div class="table-card"><table class="st"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
 }
@@ -595,15 +660,15 @@ function nhlTeams(data) {
   return ((data && data.standings) || []).map(t => {
     const ab = txt(t.teamAbbrev) || '?';
     return { ab, name: NAMES[ab] || txt(t.teamCommonName) || txt(t.teamName) || ab, logo: t.teamLogo || nhlLogo(ab),
-      fav: CONFIG.favourites.includes(ab), clinch: t.clinchIndicator || '',
+      clinch: t.clinchIndicator || '',
       conf: t.conferenceName || '', div: t.divisionName || '',
       divSeq: num(t.divisionSequence) ?? 99, confSeq: num(t.conferenceSequence) ?? 99,
       leagueSeq: num(t.leagueSequence) ?? 99, wcSeq: num(t.wildcardSequence) ?? 99,
       cells: [t.gamesPlayed, t.wins, t.losses, t.otLosses, t.points].map(v => num(v) ?? 0) };
   });
 }
-const nhlRow = (t, rank, cut) => ({ rank, fav: t.fav, cut, cells: t.cells,
-  who: who(t.logo, t.ab, t.name, { fav: t.fav, extra: t.clinch ? `<span class="clinch">${esc(t.clinch)}</span>` : '' }) });
+const nhlRow = (t, rank, cut) => ({ rank, cut, cells: t.cells,
+  who: who(t.logo, t.ab, t.name, { extra: t.clinch ? `<span class="clinch">${esc(t.clinch)}</span>` : '' }) });
 const uniq = list => [...new Set(list)].sort();
 
 function nhlStandingsHtml(data) {
@@ -641,19 +706,33 @@ function nhlStandingsHtml(data) {
   return html + legend.map(l => `<p class="legend">${l}</p>`).join('');
 }
 
+// A Liiga team's record in the NHL's columns: W = all wins, L = losses in regulation, OT = overtime and shootout losses.
+// Liiga's API might count overtime results inside its wins and losses or apart from them, so the
+// way that adds up to the team's points (3 per regulation win, 2 per overtime win, 1 per overtime
+// loss) and games played is used. Shows dashes if the proxy doesn't send the numbers yet.
+function liigaRecord(t) {
+  const w = num(t.wins), otw = num(t.overtimeWins) ?? 0, l = num(t.losses), otl = num(t.overtimeLosses) ?? 0, ties = num(t.ties) ?? 0;
+  const gp = num(t.games) ?? 0, pts = num(t.points) ?? 0;
+  if (w === null || l === null) return [gp, '–', '–', '–', pts];
+  let best = null;
+  for (const winsIncludeOt of [true, false]) for (const lossesIncludeOt of [true, false]) {
+    const wins = winsIncludeOt ? w : w + otw, regLosses = lossesIncludeOt ? l - otl : l;
+    const fits = (3 * (wins - otw) + 2 * otw + otl + ties === pts) + (wins + regLosses + otl + ties === gp);
+    if (!best || fits > best.fits) best = { fits, cells: [gp, wins, regLosses, otl, pts] };
+  }
+  return best.cells;
+}
+
 function liigaStandingsHtml(data) {
   if (!data.length) return '<div class="msg">No Liiga standings yet.</div>';
   const rows = data.slice().sort((x, y) => (num(x.ranking) ?? 99) - (num(y.ranking) ?? 99)).map((t, i) => {
     const name = t.teamName || '?';
-    const slug = String(t.teamId || '').split(':').pop().toLowerCase();
     const logos = t.logos || {};
-    const fav = slug === CONFIG.liigaTeam;
-    const gd = (num(t.goals) ?? 0) - (num(t.goalsAgainst) ?? 0);
-    return { rank: num(t.ranking) ?? i + 1, fav, cut: i === 5 || i === 9,
-      who: who(logos.lightBg || logos.lightBgOriginal || logos.darkBg || '', name.replace(/[^A-Za-zÅÄÖåäö]/g, '').slice(0, 3).toUpperCase(), name, { fav }),
-      cells: [num(t.games) ?? 0, gd > 0 ? '+' + gd : gd < 0 ? '−' + -gd : '0', num(t.points) ?? 0] };
+    return { rank: num(t.ranking) ?? i + 1, cut: i === 5 || i === 9,
+      who: who(logos.lightBg || logos.lightBgOriginal || logos.darkBg || '', name.replace(/[^A-Za-zÅÄÖåäö]/g, '').slice(0, 3).toUpperCase(), name),
+      cells: liigaRecord(t) };
   });
-  return '<h2>Regular season</h2>' + table({ list: [['GP'], ['+/–', 'gd'], ['Pts', 'pts']] }, rows) +
+  return '<h2>Regular season</h2>' + table(NHL_COLS, rows) +
     '<p class="legend">1–6 go straight to the quarter-finals. 7–10 play the first round of the playoffs.</p>';
 }
 
@@ -664,8 +743,7 @@ function scorersHtml(data) {
   const rows = data.map((p, i) => {
     const team = String(p.team || '').split(',').pop().trim(); // the last team of a traded player
     if (i === 0 || p[key] !== data[i - 1][key]) rank = i + 1;   // tied players share a rank
-    const fav = String(p.team || '').split(',').some(ab => CONFIG.favourites.includes(ab.trim()));
-    return { rank, fav, who: who(team ? nhlLogo(team) : '', team || '?', p.name || '?', { sub: [p.team, p.pos].filter(Boolean).join(' · '), fav }),
+    return { rank, who: who(team ? nhlLogo(team) : '', team || '?', p.name || '?', { sub: [p.team, p.pos].filter(Boolean).join(' · ') }),
       cells: [p.gp, p.g, p.a, p.p].map(v => num(v) ?? 0) };
   });
   const cols = [['GP'], ['G'], ['A'], ['P']];
