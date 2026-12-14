@@ -20,6 +20,7 @@
     --bg: #F4F5F7; --card: #FFFFFF; --ink: #111827; --muted: #6B7280; --faint: #9CA3AF;
     --line: #E5E7EB; --accent: #C2410C; --hi: #EA580C; --mid: #F59E0B; --lo: #94A3B8;
     --cond: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    --tabbar: 58px;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
@@ -46,7 +47,7 @@
   .date-top { display: flex; align-items: center; gap: 8px; }
   .tag { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); background: #FFF1E7;
     border-radius: 6px; padding: 3px 7px; line-height: 1; }
-  .bottom-bar { position: fixed; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 6;
+  .bottom-bar { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar) + 12px + env(safe-area-inset-bottom)); z-index: 6;
     display: flex; justify-content: center; pointer-events: none; }
   .bottom-bar .reveal { pointer-events: auto; }
   .reveal { height: 52px; min-width: 200px; padding: 0 24px; border-radius: 26px; border: 1px solid var(--ink); background: var(--ink); color: #FFFFFF;
@@ -60,7 +61,7 @@
   .date-main { font-family: var(--cond); font-weight: 700; font-size: 30px; line-height: 1; }
   .date-sub { font-size: 13px; color: var(--muted); }
 
-  main { will-change: transform; flex: 1; padding: 4px 16px calc(96px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; touch-action: pan-y; }
+  main { will-change: transform; flex: 1; padding: 4px 16px calc(var(--tabbar) + 96px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; touch-action: pan-y; }
   h2 { margin: 12px 0 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #4B5563; }
 
   .card { background: var(--card); border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 14px; box-shadow: 0 1px 2px rgba(17,24,39,0.06); }
@@ -80,6 +81,46 @@
   .meter span { width: 5px; border-radius: 2px; background: var(--line); }
   .foot { font-size: 11px; color: var(--muted); white-space: nowrap; }
 
+  /* Tabs at the bottom of the screen */
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; background: #FFFFFF; border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom); }
+  .tabbar-inner { max-width: 520px; margin: 0 auto; height: var(--tabbar); display: flex; }
+  .tab { flex: 1; border: none; background: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; font-size: 11px; font-weight: 600; cursor: pointer; padding: 0; }
+  .tab[aria-current="page"] { color: var(--accent); }
+
+  /* Title and choices at the top of the table tabs */
+  .title { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .title .date-main { font-size: 26px; }
+  .seg { display: flex; background: #F3F4F6; border-radius: 12px; padding: 3px; gap: 2px; }
+  .seg button { flex: 1; height: 36px; border: none; border-radius: 9px; background: none; color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: #FFFFFF; color: var(--ink); box-shadow: 0 1px 2px rgba(17,24,39,0.12); }
+
+  /* Standings and scorers */
+  .table-card { background: var(--card); border-radius: 14px; box-shadow: 0 1px 2px rgba(17,24,39,0.06); overflow: hidden; }
+  .st { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .st th { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--faint); text-align: right;
+    padding: 9px 4px 7px; border-bottom: 1px solid var(--line); }
+  .st td { padding: 0 4px; height: 42px; text-align: right; border-bottom: 1px solid #F3F4F6; white-space: nowrap; }
+  .st tr:last-child td { border-bottom: none; }
+  .st th:first-child, .st td:first-child { padding-left: 12px; }
+  .st th:last-child, .st td:last-child { padding-right: 12px; }
+  .st .rk { width: 24px; text-align: left; color: var(--muted); font-size: 13px; }
+  .st .nm { text-align: left; width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .st td.num.pts { font-weight: 700; color: var(--ink); }
+  .st td.num { width: 30px; color: #374151; }
+  .st td.gd { width: 38px; }
+  .who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .who .logo { width: 24px; height: 24px; }
+  .who .badge { width: 24px; height: 20px; font-size: 11px; }
+  .who-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .who-sub { display: block; font-size: 11px; color: var(--muted); }
+  .clinch { font-size: 11px; color: var(--muted); margin-left: 4px; }
+  .st tr.fav td { background: #FFF7ED; }
+  .st tr.fav .who-text { font-weight: 600; }
+  .st tr.cut td { border-bottom: 2px solid #D1D5DB; }
+  .legend { margin: 6px 4px 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+
   .msg { margin: 48px 8px; text-align: center; color: var(--muted); font-size: 15px; line-height: 1.5; }
   .note { margin: 8px 4px 0; font-size: 12px; color: var(--muted); text-align: center; }
   .msg button { margin-top: 14px; height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid #D1D5DB; background: #FFFFFF; font-size: 14px; font-weight: 600; cursor: pointer; }
@@ -98,7 +139,7 @@
         <span>Go to today</span>
       </button>
     </div>
-    <div class="row">
+    <div class="row" id="dateRow">
       <button class="nav" id="prev" aria-label="Previous night">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
@@ -113,18 +154,43 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
       </button>
     </div>
+    <div class="title" id="titleRow" hidden>
+      <span class="date-main" id="titleMain"></span>
+      <span class="date-sub" id="titleSub">&nbsp;</span>
+    </div>
+    <div class="seg" id="seg" role="group" hidden></div>
   </header>
   <div class="ptr" id="ptr" aria-hidden="true">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
   </div>
   <main id="list" aria-live="polite"></main>
 </div>
-<div class="bottom-bar">
+<div class="bottom-bar" id="revealBar">
   <button class="reveal" id="reveal" aria-pressed="false">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
     <span id="revealLabel">Show scores</span>
   </button>
 </div>
+<nav class="tabbar" aria-label="Sections">
+  <div class="tabbar-inner">
+    <button class="tab" data-tab="games" aria-current="page">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>
+      <span>Games</span>
+    </button>
+    <button class="tab" data-tab="nhl">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
+      <span>NHL</span>
+    </button>
+    <button class="tab" data-tab="liiga">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
+      <span>Liiga</span>
+    </button>
+    <button class="tab" data-tab="scorers">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 4.4M17 6h2.5a2.5 2.5 0 0 1-2.6 4.4"/></svg>
+      <span>Scorers</span>
+    </button>
+  </div>
+</nav>
 
 <script>
 /* ---------- Settings ---------- */
@@ -199,25 +265,27 @@ async function getJson(url) {
   return res.json();
 }
 
+// An NHL API path, through the proxy first and then directly.
+async function fetchNhl(path) {
+  const bases = CONFIG.proxy ? [proxyBase(), 'https://api-web.nhle.com'] : ['https://api-web.nhle.com'];
+  let lastErr;
+  for (const base of bases) {
+    try { return await getJson(base + path); } catch (e) { lastErr = e; }
+  }
+  throw lastErr;
+}
+
 async function fetchDay(date) {
   if (memCache[date]) return memCache[date];
   const stored = storageGet('nhl-score-' + date);
   if (stored) { try { return (memCache[date] = JSON.parse(stored)); } catch (e) {} }
 
-  const path = '/v1/score/' + date;
-  const bases = CONFIG.proxy ? [proxyBase(), 'https://api-web.nhle.com'] : ['https://api-web.nhle.com'];
-  let lastErr;
-  for (const base of bases) {
-    try {
-      const data = await getJson(base + path);
-      memCache[date] = data;
-      const games = data.games || [];
-      // Only keep a night on the phone once every game in it is over.
-      if (games.length && games.every(isFinished)) storageSet('nhl-score-' + date, JSON.stringify(data));
-      return data;
-    } catch (e) { lastErr = e; }
-  }
-  throw lastErr;
+  const data = await fetchNhl('/v1/score/' + date);
+  memCache[date] = data;
+  const games = data.games || [];
+  // Only keep a night on the phone once every game in it is over.
+  if (games.length && games.every(isFinished)) storageSet('nhl-score-' + date, JSON.stringify(data));
+  return data;
 }
 const isFinished = g => g.gameState === 'OFF' || g.gameState === 'FINAL';
 
@@ -272,7 +340,18 @@ function fromLiiga(g) {
 }
 
 /* ---------- Rendering ---------- */
-const state = { date: today(), revealed: false, nhl: null, liiga: null, error: null, liigaError: null, loading: true };
+const TABS = ['games', 'nhl', 'liiga', 'scorers'];
+// The choices above the NHL table and the scorers list. The last one picked is remembered.
+const SEGS = {
+  nhl: { key: 'nhlView', options: [['division', 'Division'], ['wildcard', 'Wild card'], ['league', 'League']] },
+  scorers: { key: 'scorerSort', options: [['points', 'Points'], ['goals', 'Goals'], ['assists', 'Assists']] }
+};
+const remembered = (seg, fallback) => {
+  const v = storageGet('hoki-' + SEGS[seg].key);
+  return SEGS[seg].options.some(o => o[0] === v) ? v : fallback;
+};
+const state = { tab: 'games', nhlView: remembered('nhl', 'division'), scorerSort: remembered('scorers', 'points'),
+  date: today(), revealed: false, nhl: null, liiga: null, error: null, liigaError: null, loading: true };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const STAR = '<svg class="star" width="14" height="14" viewBox="0 0 24 24" fill="#D97706" role="img" aria-label="Favourite"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>';
@@ -318,10 +397,20 @@ function card(g) {
 const byRating = (x, y) => y.rating - x.rating;
 
 function render() {
+  const games = state.tab === 'games';
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-current', b.dataset.tab === state.tab ? 'page' : 'false'));
+  $('dateRow').hidden = !games;
+  $('revealBar').hidden = !games;
+  $('titleRow').hidden = games;
+  $('today').hidden = !games || state.date === today();
+  renderSeg();
+  if (games) renderGames(); else renderTable();
+}
+
+function renderGames() {
   const { date } = state;
   $('dateMain').textContent = prettyDate(date);
   $('next').disabled = date >= maxDate();
-  $('today').hidden = date === today();
   $('todayTag').hidden = date !== today();
   $('reveal').setAttribute('aria-pressed', String(state.revealed));
   $('revealLabel').textContent = state.revealed ? 'Hide scores' : 'Show scores';
@@ -381,7 +470,7 @@ async function load(date, { quiet = false } = {}) {
   const token = ++loadToken;
   if (!quiet) {
     Object.assign(state, { date, loading: true, error: null, liigaError: null, nhl: null, liiga: null });
-    if (location.hash.slice(1) !== date) history.replaceState(null, '', '#' + date);
+    if (state.tab === 'games' && location.hash.slice(1) !== date) history.replaceState(null, '', '#' + date);
     render();
   }
   const [nhl, liiga] = await Promise.allSettled([fetchDay(nhlDateFor(date)), fetchLiigaDay(date)]);
@@ -400,12 +489,194 @@ async function load(date, { quiet = false } = {}) {
 // Fetch the current page again, skipping the short-term caches.
 let refreshing = null;
 function refresh() {
+  if (state.tab !== 'games') return loadView(viewKey(), { force: true });
   if (!refreshing) {
     delete memCache[nhlDateFor(state.date)];
     delete liigaCache[liigaSeason(state.date)];
     refreshing = load(state.date, { quiet: true }).finally(() => { refreshing = null; });
   }
   return refreshing;
+}
+
+/* ---------- Standings and scorers ---------- */
+// NHL seasons are named by both years (20262027) and start in October.
+const nhlSeason = iso => { const y = +iso.slice(0, 4), start = +iso.slice(5, 7) >= 10 ? y : y - 1; return `${start}${start + 1}`; };
+// The Liiga regular season starts in September. Its seasons are named by the year they end in.
+const liigaTableSeason = iso => (+iso.slice(5, 7) >= 9 ? +iso.slice(0, 4) + 1 : +iso.slice(0, 4));
+const seasonName = endYear => `${endYear - 1}–${String(endYear).slice(2)}`; // 2027 → "2026–27"
+const nhlLogo = ab => 'https://assets.nhle.com/logos/nhl/svg/' + ab + '_light.svg';
+
+const VIEW_MAX_AGE = 5 * 60 * 1000; // tables are reloaded when older than this
+const views = {};                   // 'nhl', 'liiga', 'scorers:points'… → { data, error, at, loading }
+const viewKey = () => state.tab === 'scorers' ? 'scorers:' + state.scorerSort : state.tab;
+
+async function fetchView(key) {
+  if (key === 'nhl') return fetchNhl('/v1/standings/now');
+  if (!CONFIG.proxy) throw new Error('no proxy');
+  const url = key === 'liiga'
+    ? `${proxyBase()}/liiga/standings?season=${liigaTableSeason(today())}`
+    : `${proxyBase()}/nhl/skaters?season=${nhlSeason(today())}&sort=${key.split(':')[1]}`;
+  const data = await getJson(url);
+  if (!Array.isArray(data)) throw new Error('Unexpected data');
+  return data;
+}
+
+function loadView(key, { force = false } = {}) {
+  const v = views[key] || (views[key] = {});
+  if (v.loading) return v.loading;
+  if (!force && v.data && Date.now() - v.at < VIEW_MAX_AGE) return Promise.resolve();
+  v.loading = fetchView(key).then(
+    data => { Object.assign(v, { data, error: null, at: Date.now() }); },
+    e => { v.error = e && e.message === 'no proxy' ? 'This needs the proxy. See the README.' : (e && e.message) || 'Network error'; }
+  ).finally(() => { v.loading = null; render(); });
+  if (!v.data) render(); // show the skeleton
+  return v.loading;
+}
+
+function setTab(tab) {
+  if (tab === state.tab) { window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }); return; }
+  state.tab = tab;
+  history.replaceState(null, '', '#' + (tab === 'games' ? state.date : tab));
+  window.scrollTo(0, 0);
+  setX(0, false);
+  if (tab !== 'games') loadView(viewKey());
+  render();
+}
+
+function renderSeg() {
+  const seg = SEGS[state.tab];
+  $('seg').hidden = !seg;
+  if (!seg) return;
+  $('seg').innerHTML = seg.options.map(([value, label]) =>
+    `<button data-value="${value}" aria-pressed="${state[seg.key] === value}">${label}</button>`).join('');
+}
+$('seg').onclick = e => {
+  const b = e.target.closest('button'), seg = SEGS[state.tab];
+  if (!b || !seg || state[seg.key] === b.dataset.value) return;
+  state[seg.key] = b.dataset.value;
+  storageSet('hoki-' + seg.key, b.dataset.value);
+  window.scrollTo(0, 0);
+  loadView(viewKey());
+  render();
+};
+
+// A team or player with a logo, a name and an optional second line.
+function who(logo, ab, name, { sub = '', fav = false, extra = '' } = {}) {
+  const img = logo
+    ? `<img class="logo" src="${esc(logo)}" alt="" data-ab="${esc(ab)}" onerror="logoFail(this)">`
+    : `<span class="badge">${esc(ab)}</span>`;
+  return `<div class="who">${img}<span class="who-text">${esc(name)}${extra}${sub ? `<span class="who-sub">${esc(sub)}</span>` : ''}</span>${fav ? STAR : ''}</div>`;
+}
+
+// cols: [header, class] pairs. rows: { rank, who, cells, fav, cut } where cut draws a line under the row.
+function table(cols, rows) {
+  const head = `<tr><th class="rk">#</th><th class="nm">${cols.nameHead || 'Team'}</th>${cols.list.map(([h, c]) => `<th class="${c || ''}">${h}</th>`).join('')}</tr>`;
+  const body = rows.map(r => `<tr class="${r.fav ? 'fav' : ''}${r.cut ? ' cut' : ''}"><td class="rk">${r.rank}</td><td class="nm">${r.who}</td>${
+    r.cells.map((v, i) => `<td class="num ${cols.list[i][1] || ''}">${v}</td>`).join('')}</tr>`).join('');
+  return `<div class="table-card"><table class="st"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+}
+
+const NHL_COLS = { list: [['GP'], ['W'], ['L'], ['OT'], ['Pts', 'pts']] };
+function nhlTeams(data) {
+  return ((data && data.standings) || []).map(t => {
+    const ab = txt(t.teamAbbrev) || '?';
+    return { ab, name: NAMES[ab] || txt(t.teamCommonName) || txt(t.teamName) || ab, logo: t.teamLogo || nhlLogo(ab),
+      fav: CONFIG.favourites.includes(ab), clinch: t.clinchIndicator || '',
+      conf: t.conferenceName || '', div: t.divisionName || '',
+      divSeq: num(t.divisionSequence) ?? 99, confSeq: num(t.conferenceSequence) ?? 99,
+      leagueSeq: num(t.leagueSequence) ?? 99, wcSeq: num(t.wildcardSequence) ?? 99,
+      cells: [t.gamesPlayed, t.wins, t.losses, t.otLosses, t.points].map(v => num(v) ?? 0) };
+  });
+}
+const nhlRow = (t, rank, cut) => ({ rank, fav: t.fav, cut, cells: t.cells,
+  who: who(t.logo, t.ab, t.name, { fav: t.fav, extra: t.clinch ? `<span class="clinch">${esc(t.clinch)}</span>` : '' }) });
+const uniq = list => [...new Set(list)].sort();
+
+function nhlStandingsHtml(data) {
+  const teams = nhlTeams(data);
+  if (!teams.length) return '<div class="msg">No NHL standings yet.</div>';
+  const by = key => (x, y) => x[key] - y[key];
+  let html = '';
+  if (state.nhlView === 'league') {
+    html = '<h2>League</h2>' + table(NHL_COLS, teams.sort(by('leagueSeq')).map((t, i) => nhlRow(t, i + 1)));
+  } else {
+    for (const conf of uniq(teams.map(t => t.conf))) {
+      const inConf = teams.filter(t => t.conf === conf);
+      const divs = uniq(inConf.map(t => t.div));
+      if (state.nhlView === 'division') {
+        // The top 3 of each division make the playoffs.
+        for (const div of divs) html += `<h2>${esc(div)}</h2>` + table(NHL_COLS,
+          inConf.filter(t => t.div === div).sort(by('divSeq')).map((t, i) => nhlRow(t, i + 1, i === 2)));
+      } else {
+        // Wild card: each division's top 3, then the rest of the conference; its top 2 get the last spots.
+        const leaders = new Set();
+        for (const div of divs) {
+          const top = inConf.filter(t => t.div === div).sort(by('divSeq')).slice(0, 3);
+          top.forEach(t => leaders.add(t));
+          html += `<h2>${esc(div)}</h2>` + table(NHL_COLS, top.map((t, i) => nhlRow(t, i + 1)));
+        }
+        const rest = inConf.filter(t => !leaders.has(t)).sort((x, y) => x.wcSeq - y.wcSeq || x.confSeq - y.confSeq);
+        html += `<h2>${esc(conf)} wild card</h2>` + table(NHL_COLS, rest.map((t, i) => nhlRow(t, i + 1, i === 1)));
+      }
+    }
+  }
+  const legend = [];
+  if (state.nhlView === 'division') legend.push('The top 3 in each division make the playoffs, plus 2 wild cards in each conference.');
+  if (state.nhlView === 'wildcard') legend.push('The top 3 in each division and the top 2 wild cards in each conference make the playoffs.');
+  if (teams.some(t => t.clinch)) legend.push('x clinched a playoff spot · y clinched the division · z clinched the conference · p Presidents\' Trophy · e out of the playoffs');
+  return html + legend.map(l => `<p class="legend">${l}</p>`).join('');
+}
+
+function liigaStandingsHtml(data) {
+  if (!data.length) return '<div class="msg">No Liiga standings yet.</div>';
+  const rows = data.slice().sort((x, y) => (num(x.ranking) ?? 99) - (num(y.ranking) ?? 99)).map((t, i) => {
+    const name = t.teamName || '?';
+    const slug = String(t.teamId || '').split(':').pop().toLowerCase();
+    const logos = t.logos || {};
+    const fav = slug === CONFIG.liigaTeam;
+    const gd = (num(t.goals) ?? 0) - (num(t.goalsAgainst) ?? 0);
+    return { rank: num(t.ranking) ?? i + 1, fav, cut: i === 5 || i === 9,
+      who: who(logos.lightBg || logos.lightBgOriginal || logos.darkBg || '', name.replace(/[^A-Za-zÅÄÖåäö]/g, '').slice(0, 3).toUpperCase(), name, { fav }),
+      cells: [num(t.games) ?? 0, gd > 0 ? '+' + gd : gd < 0 ? '−' + -gd : '0', num(t.points) ?? 0] };
+  });
+  return '<h2>Regular season</h2>' + table({ list: [['GP'], ['+/–', 'gd'], ['Pts', 'pts']] }, rows) +
+    '<p class="legend">1–6 go straight to the quarter-finals. 7–10 play the first round of the playoffs.</p>';
+}
+
+function scorersHtml(data) {
+  if (!data.length) return '<div class="msg">No games played yet this season.</div>';
+  const sort = state.scorerSort, key = { points: 'p', goals: 'g', assists: 'a' }[sort];
+  let rank = 0;
+  const rows = data.map((p, i) => {
+    const team = String(p.team || '').split(',').pop().trim(); // the last team of a traded player
+    if (i === 0 || p[key] !== data[i - 1][key]) rank = i + 1;   // tied players share a rank
+    const fav = String(p.team || '').split(',').some(ab => CONFIG.favourites.includes(ab.trim()));
+    return { rank, fav, who: who(team ? nhlLogo(team) : '', team || '?', p.name || '?', { sub: [p.team, p.pos].filter(Boolean).join(' · '), fav }),
+      cells: [p.gp, p.g, p.a, p.p].map(v => num(v) ?? 0) };
+  });
+  const cols = [['GP'], ['G'], ['A'], ['P']];
+  cols[{ g: 1, a: 2, p: 3 }[key]][1] = 'pts';
+  return table({ nameHead: 'Player', list: cols }, rows);
+}
+
+function renderTable() {
+  const tab = state.tab, key = viewKey(), v = views[key] || {};
+  const nhlName = seasonName(+nhlSeason(today()).slice(4));
+  $('titleMain').textContent = { nhl: 'NHL standings', liiga: 'Liiga standings', scorers: 'NHL scoring leaders' }[tab];
+  $('titleSub').textContent = tab === 'liiga' ? `${seasonName(liigaTableSeason(today()))} regular season`
+    : tab === 'scorers' ? `${nhlName} regular season · top 50 skaters` : `${nhlName} regular season`;
+  const list = $('list');
+  if (!v.data) {
+    if (v.error && !v.loading) {
+      const hint = v.error === 'HTTP 404' ? '<br><small>The proxy may need updating: deploy the new proxy-worker.js (see the README).</small>' : '';
+      list.innerHTML = `<div class="msg">Couldn't load this.<br><small>${esc(v.error)}</small>${hint}<br><button id="retry">Try again</button></div>`;
+      $('retry').onclick = () => loadView(key, { force: true });
+    } else list.innerHTML = '<h2>&nbsp;</h2><div class="skeleton" style="height:420px"></div>';
+    return;
+  }
+  let html = tab === 'nhl' ? nhlStandingsHtml(v.data) : tab === 'liiga' ? liigaStandingsHtml(v.data) : scorersHtml(v.data);
+  if (v.error) html += `<p class="note">Couldn't update: ${esc(v.error)}</p>`;
+  list.innerHTML = html;
 }
 
 /* ---------- Changing nights, with a slide ---------- */
@@ -451,6 +722,7 @@ $('prev').onclick = () => go(-1);
 $('next').onclick = () => go(1);
 $('today').onclick = () => slideTo(today(), today() > state.date ? 1 : -1);
 $('reveal').onclick = () => { state.revealed = !state.revealed; render(); };
+document.querySelectorAll('.tab').forEach(b => { b.onclick = () => setTab(b.dataset.tab); });
 
 // Swipe sideways: the list follows your finger; let go past 70 px to change night (swipe right = earlier night).
 // Pull down at the top of the page: let go past the line to refresh.
@@ -490,6 +762,7 @@ document.addEventListener('touchmove', e => {
     }
     return;
   }
+  if (state.tab !== 'games') return; // other tabs have no nights to swipe between
   touch.dx = dx;
   const blocked = dx < 0 && addDays(state.date, 1) > maxDate(); // nothing after tomorrow
   if (!reduceMotion) setX(blocked ? dx * 0.25 : dx, false);
@@ -503,7 +776,7 @@ document.addEventListener('touchend', () => {
     else if (pull > 0) setPull(0, true);
     return;
   }
-  if (axis !== 'x') return;
+  if (axis !== 'x' || state.tab !== 'games') return;
   const dir = dx > 0 ? -1 : 1;
   if (Math.abs(dx) > 70 && addDays(state.date, dir) <= maxDate()) slideTo(addDays(state.date, dir), dir);
   else setX(0, true);
@@ -524,14 +797,18 @@ const hasUnfinished = () =>
   ((state.nhl && state.nhl.games) || []).some(g => !isFinished(g)) ||
   (state.liiga || []).some(g => g.ended !== true);
 function checkForUpdates() {
-  if (document.visibilityState === 'hidden' || state.loading || sliding) return;
+  if (document.visibilityState === 'hidden' || sliding) return;
   const t = today();
-  if (t !== shownToday) {
+  if (t !== shownToday && !state.loading) {
     const wasOnToday = state.date === shownToday;
     shownToday = t;
-    if (wasOnToday) { slideTo(t, 1); return; }
-    render(); // moves the Today tag and button
+    if (wasOnToday) {
+      if (state.tab === 'games') { slideTo(t, 1); return; }
+      load(t); // quietly, behind the table that's showing
+    } else render(); // moves the Today tag and button
   }
+  if (state.tab !== 'games') { loadView(viewKey()); return; } // reloads tables older than 5 minutes
+  if (state.loading) return;
   if ((state.error || hasUnfinished()) && Date.now() - lastLoad > 2 * 60 * 1000) refresh();
 }
 document.addEventListener('visibilitychange', checkForUpdates);
@@ -540,6 +817,7 @@ window.addEventListener('focus', checkForUpdates);
 setInterval(checkForUpdates, 60 * 1000);
 
 const fromHash = location.hash.slice(1);
+if (TABS.includes(fromHash) && fromHash !== 'games') { state.tab = fromHash; loadView(viewKey()); }
 load(/^\d{4}-\d{2}-\d{2}$/.test(fromHash) && fromHash <= maxDate() ? fromHash : today());
 </script>
 </body>

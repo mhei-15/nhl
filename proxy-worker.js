@@ -1,12 +1,18 @@
-// Cloudflare Worker for NHL Last Night. Adds the CORS header browsers need and
-// allows only two routes, so it can't be used as a general-purpose proxy:
+// Cloudflare Worker for Hoki. Adds the CORS header browsers need and allows only
+// these routes, so it can't be used as a general-purpose proxy:
 //
 //   /v1/score/YYYY-MM-DD           -> NHL scores for one night (passed through)
+//   /v1/standings/now              -> NHL standings (passed through)
+//   /nhl/skaters?season=20262027&sort=points
+//                                  -> the top 50 NHL skaters of a regular season,
+//                                     sorted by points, goals or assists, trimmed
+//                                     to a few fields.
 //   /liiga/games?season=YYYY&team=kalpa
 //                                  -> one team's Liiga games for a season (regular
 //                                     season + playoffs), trimmed to a few fields.
 //                                     Liiga only serves whole seasons (up to ~4 MB),
 //                                     so the filtering happens here, not on the phone.
+//   /liiga/standings?season=YYYY   -> the Liiga regular-season table, trimmed.
 
 export default {
   async fetch(request) {
@@ -20,6 +26,54 @@ export default {
         cf: { cacheTtl: 300, cacheEverything: true },
       });
       return new Response(upstream.body, { status: upstream.status, headers: jsonHeaders(300) });
+    }
+
+    if (url.pathname === '/v1/standings/now') {
+      const upstream = await fetch('https://api-web.nhle.com/v1/standings/now', {
+        cf: { cacheTtl: 300, cacheEverything: true },
+      });
+      return new Response(upstream.body, { status: upstream.status, headers: jsonHeaders(300) });
+    }
+
+    if (url.pathname === '/nhl/skaters') {
+      const season = url.searchParams.get('season') || '';
+      const sort = url.searchParams.get('sort') || 'points';
+      if (!/^\d{8}$/.test(season) || !SKATER_SORTS[sort]) {
+        return new Response('Bad request', { status: 400, headers: corsHeaders() });
+      }
+      const query = new URLSearchParams({
+        isAggregate: 'false', isGame: 'false', start: '0', limit: '50',
+        sort: JSON.stringify(SKATER_SORTS[sort]),
+        factCayenneExp: 'gamesPlayed>=1',
+        cayenneExp: `gameTypeId=2 and seasonId<=${season} and seasonId>=${season}`,
+      });
+      const res = await fetch(`https://api.nhle.com/stats/rest/en/skater/summary?${query}`, {
+        cf: { cacheTtl: 600, cacheEverything: true },
+      });
+      if (!res.ok) return new Response('Upstream error', { status: 502, headers: corsHeaders() });
+      const data = await res.json();
+      const players = (data.data || []).map((p) => ({
+        id: p.playerId, name: p.skaterFullName, team: p.teamAbbrevs, pos: p.positionCode,
+        gp: p.gamesPlayed, g: p.goals, a: p.assists, p: p.points,
+      }));
+      return new Response(JSON.stringify(players), { headers: jsonHeaders(600) });
+    }
+
+    if (url.pathname === '/liiga/standings') {
+      const season = url.searchParams.get('season') || '';
+      if (!/^\d{4}$/.test(season)) {
+        return new Response('Bad request', { status: 400, headers: corsHeaders() });
+      }
+      const res = await fetch(`https://liiga.fi/api/v2/standings/?season=${season}`, {
+        cf: { cacheTtl: 600, cacheEverything: true },
+      });
+      if (!res.ok) return new Response('Upstream error', { status: 502, headers: corsHeaders() });
+      const data = await res.json();
+      const teams = ((data && data.season) || []).map((t) => ({
+        teamId: t.teamId, teamName: t.teamName, logos: t.teamLogos, ranking: t.ranking,
+        games: t.games, points: t.points, goals: t.goals, goalsAgainst: t.goalsAgainst,
+      }));
+      return new Response(JSON.stringify(teams), { headers: jsonHeaders(600) });
     }
 
     if (url.pathname === '/liiga/games') {
@@ -53,6 +107,13 @@ export default {
 
     return new Response('Not found', { status: 404, headers: corsHeaders() });
   },
+};
+
+// Sort orders for /nhl/skaters. Ties go to more points, then fewer games played.
+const SKATER_SORTS = {
+  points: [{ property: 'points', direction: 'DESC' }, { property: 'goals', direction: 'DESC' }, { property: 'gamesPlayed', direction: 'ASC' }],
+  goals: [{ property: 'goals', direction: 'DESC' }, { property: 'points', direction: 'DESC' }, { property: 'gamesPlayed', direction: 'ASC' }],
+  assists: [{ property: 'assists', direction: 'DESC' }, { property: 'points', direction: 'DESC' }, { property: 'gamesPlayed', direction: 'ASC' }],
 };
 
 function slimTeam(t = {}) {
