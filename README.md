@@ -73,7 +73,7 @@ The worker only allows these routes:
 - `/liiga/games?season=YYYY&team=kalpa`: one team's regular-season and playoff games, cached for 10 minutes. Liiga seasons are named by the year they end, so 2026–27 is `2027`.
 - `/liiga/standings?season=YYYY`: the Liiga regular-season table, cached for 10 minutes.
 
-Without the proxy, the NHL games and standings still try to load directly, the KalPa section shows a short note instead, and the Liiga and Scorers tabs say they need the proxy.
+Without the proxy, the NHL games and standings still try to load directly, the KalPa section shows a short note instead, and the Liiga and Stats tabs say they need the proxy.
 
 Team logos come from the NHL's and Liiga's own servers. They're trademarks, so fine for personal use. Check before publishing the app.
 
@@ -84,9 +84,9 @@ The bar at the bottom of the screen switches between:
 - **Games**: the nights, as described above.
 - **NHL**: the standings, by division, as the wild-card race (each division's top 3, then the rest of the conference) or as one league table. A line marks the playoff spots. Your favourite teams are starred.
 - **Liiga**: the regular-season table. Lines mark the quarter-final spots (1–6) and the first playoff round (7–10). KalPa is starred.
-- **Scorers**: the top 50 NHL skaters of the regular season by points, goals or assists. Players on your favourite teams are starred.
+- **Stats**: the NHL scoring leaders: the top 50 skaters of the regular season by points, goals or assists. Players on your favourite teams are starred.
 
-The address follows the tab (`#nhl`, `#liiga`, `#scorers`), so you can bookmark one. The app remembers the last choice above the NHL table and the scorers list. Pull down to reload a table; tables also reload by themselves when they're over 5 minutes old.
+The address follows the tab (`#nhl`, `#liiga`, `#stats`), so you can bookmark one. The app remembers the last choice above the NHL table and the Stats list. Pull down to reload a table; tables also reload by themselves when they're over 5 minutes old.
 
-Heads-up: the standings and scorers include last night's results, so they can give away scores you haven't watched yet.
+Heads-up: the standings and stats include last night's results, so they can give away scores you haven't watched yet.
 

@@ -185,9 +185,9 @@
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
       <span>Liiga</span>
     </button>
-    <button class="tab" data-tab="scorers">
+    <button class="tab" data-tab="stats">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 4.4M17 6h2.5a2.5 2.5 0 0 1-2.6 4.4"/></svg>
-      <span>Scorers</span>
+      <span>Stats</span>
     </button>
   </div>
 </nav>
@@ -340,17 +340,17 @@ function fromLiiga(g) {
 }
 
 /* ---------- Rendering ---------- */
-const TABS = ['games', 'nhl', 'liiga', 'scorers'];
+const TABS = ['games', 'nhl', 'liiga', 'stats'];
 // The choices above the NHL table and the scorers list. The last one picked is remembered.
 const SEGS = {
   nhl: { key: 'nhlView', options: [['division', 'Division'], ['wildcard', 'Wild card'], ['league', 'League']] },
-  scorers: { key: 'scorerSort', options: [['points', 'Points'], ['goals', 'Goals'], ['assists', 'Assists']] }
+  stats: { key: 'scorerSort', options: [['points', 'Points'], ['goals', 'Goals'], ['assists', 'Assists']] }
 };
 const remembered = (seg, fallback) => {
   const v = storageGet('hoki-' + SEGS[seg].key);
   return SEGS[seg].options.some(o => o[0] === v) ? v : fallback;
 };
-const state = { tab: 'games', nhlView: remembered('nhl', 'division'), scorerSort: remembered('scorers', 'points'),
+const state = { tab: 'games', nhlView: remembered('nhl', 'division'), scorerSort: remembered('stats', 'points'),
   date: today(), revealed: false, nhl: null, liiga: null, error: null, liigaError: null, loading: true };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -507,8 +507,8 @@ const seasonName = endYear => `${endYear - 1}–${String(endYear).slice(2)}`; //
 const nhlLogo = ab => 'https://assets.nhle.com/logos/nhl/svg/' + ab + '_light.svg';
 
 const VIEW_MAX_AGE = 5 * 60 * 1000; // tables are reloaded when older than this
-const views = {};                   // 'nhl', 'liiga', 'scorers:points'… → { data, error, at, loading }
-const viewKey = () => state.tab === 'scorers' ? 'scorers:' + state.scorerSort : state.tab;
+const views = {};                   // 'nhl', 'liiga', 'stats:points'… → { data, error, at, loading }
+const viewKey = () => state.tab === 'stats' ? 'stats:' + state.scorerSort : state.tab;
 
 async function fetchView(key) {
   if (key === 'nhl') return fetchNhl('/v1/standings/now');
@@ -662,9 +662,9 @@ function scorersHtml(data) {
 function renderTable() {
   const tab = state.tab, key = viewKey(), v = views[key] || {};
   const nhlName = seasonName(+nhlSeason(today()).slice(4));
-  $('titleMain').textContent = { nhl: 'NHL standings', liiga: 'Liiga standings', scorers: 'NHL scoring leaders' }[tab];
+  $('titleMain').textContent = { nhl: 'NHL standings', liiga: 'Liiga standings', stats: 'NHL scoring leaders' }[tab];
   $('titleSub').textContent = tab === 'liiga' ? `${seasonName(liigaTableSeason(today()))} regular season`
-    : tab === 'scorers' ? `${nhlName} regular season · top 50 skaters` : `${nhlName} regular season`;
+    : tab === 'stats' ? `${nhlName} regular season · top 50 skaters` : `${nhlName} regular season`;
   const list = $('list');
   if (!v.data) {
     if (v.error && !v.loading) {
