@@ -20,7 +20,9 @@
     --bg: #F4F5F7; --card: #FFFFFF; --ink: #111827; --muted: #6B7280; --faint: #9CA3AF;
     --line: #E5E7EB; --accent: #C2410C; --hi: #EA580C; --mid: #F59E0B; --lo: #94A3B8;
     --cond: 'Barlow Condensed', 'Arial Narrow', sans-serif;
-    --tabbar: 58px;
+    /* The floating tab bar: its height, and its gap from the bottom (above the iPhone home bar). */
+    --tab-h: 62px;
+    --tab-bottom: max(12px, calc(env(safe-area-inset-bottom) - 6px));
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
@@ -47,7 +49,7 @@
   .date-top { display: flex; align-items: center; gap: 8px; }
   .tag { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); background: #FFF1E7;
     border-radius: 6px; padding: 3px 7px; line-height: 1; }
-  .bottom-bar { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar) + 12px + env(safe-area-inset-bottom)); z-index: 6;
+  .bottom-bar { position: fixed; left: 0; right: 0; bottom: calc(var(--tab-bottom) + var(--tab-h) + 12px); z-index: 6;
     display: flex; justify-content: center; pointer-events: none; }
   .bottom-bar .reveal { pointer-events: auto; }
   .reveal { height: 52px; min-width: 200px; padding: 0 24px; border-radius: 26px; border: 1px solid var(--ink); background: var(--ink); color: #FFFFFF;
@@ -61,7 +63,7 @@
   .date-main { font-family: var(--cond); font-weight: 700; font-size: 30px; line-height: 1; }
   .date-sub { font-size: 13px; color: var(--muted); }
 
-  main { will-change: transform; flex: 1; padding: 4px 16px calc(var(--tabbar) + 96px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; touch-action: pan-y; }
+  main { will-change: transform; flex: 1; padding: 4px 16px calc(var(--tab-bottom) + var(--tab-h) + 96px); display: flex; flex-direction: column; gap: 8px; touch-action: pan-y; }
   h2 { margin: 12px 0 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #4B5563; }
 
   .card { background: var(--card); border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 14px; box-shadow: 0 1px 2px rgba(17,24,39,0.06); }
@@ -82,12 +84,22 @@
   .foot { font-size: 11px; color: var(--muted); white-space: nowrap; }
 
   /* Tabs at the bottom of the screen */
-  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 7; background: #FFFFFF; border-top: 1px solid var(--line);
-    padding-bottom: env(safe-area-inset-bottom); }
-  .tabbar-inner { max-width: 520px; margin: 0 auto; height: var(--tabbar); display: flex; }
-  .tab { flex: 1; border: none; background: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 3px; font-size: 11px; font-weight: 600; cursor: pointer; padding: 0; }
-  .tab[aria-current="page"] { color: var(--accent); }
+  .tabbar { position: fixed; left: 0; right: 0; bottom: var(--tab-bottom); z-index: 7; display: flex; justify-content: center;
+    padding: 0 14px; pointer-events: none; }
+  .tabbar-inner { pointer-events: auto; width: 100%; max-width: 440px; height: var(--tab-h); display: flex; gap: 2px; padding: 5px;
+    border-radius: calc(var(--tab-h) / 2); background: rgba(255,255,255,0.82); border: 1px solid rgba(17,24,39,0.07);
+    -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: 0 10px 30px rgba(17,24,39,0.14), 0 1px 3px rgba(17,24,39,0.08); }
+  .tab { flex: 1; min-width: 0; border: none; border-radius: calc((var(--tab-h) - 10px) / 2); background: transparent; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.01em; cursor: pointer;
+    transition: background-color 200ms ease, color 200ms ease, transform 120ms ease; }
+  .tab > svg { width: 24px; height: 24px; }
+  .tab:active { transform: scale(0.95); }
+  .tab[aria-current="page"] { color: var(--accent); background: #FFF1E7; }
+  .tab-logo { width: 30px; height: 24px; object-fit: contain; filter: grayscale(1); opacity: 0.55; transition: filter 200ms ease, opacity 200ms ease; }
+  .tab[aria-current="page"] .tab-logo { filter: none; opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .tab, .tab-logo { transition: none; } .tab:active { transform: none; } }
 
   /* Title and choices at the top of the table tabs */
   .title { display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -178,11 +190,13 @@
       <span>Games</span>
     </button>
     <button class="tab" data-tab="nhl">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
+      <img class="tab-logo" src="https://assets.nhle.com/logos/nhl/svg/NHL_light.svg" alt="" onerror="this.nextElementSibling.removeAttribute('hidden'); this.remove()">
+      <svg hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
       <span>NHL</span>
     </button>
     <button class="tab" data-tab="liiga">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
+      <img class="tab-logo" src="https://upload.wikimedia.org/wikipedia/fi/b/b9/Jaakiekon_sm-liiga_logo_2025.svg" alt="" onerror="this.nextElementSibling.removeAttribute('hidden'); this.remove()">
+      <svg hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
       <span>Liiga</span>
     </button>
     <button class="tab" data-tab="stats">

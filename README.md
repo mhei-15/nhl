@@ -75,11 +75,11 @@ The worker only allows these routes:
 
 Without the proxy, the NHL games and standings still try to load directly, the KalPa section shows a short note instead, and the Liiga and Stats tabs say they need the proxy.
 
-Team logos come from the NHL's and Liiga's own servers. They're trademarks, so fine for personal use. Check before publishing the app.
+Team logos come from the NHL's and Liiga's own servers. The NHL logo on the tab bar comes from the NHL's server, and the Liiga logo from Wikimedia; if one can't load, the tab shows a plain list icon instead. They're all trademarks, so fine for personal use. Check before publishing the app.
 
 ## Tabs
 
-The bar at the bottom of the screen switches between:
+The floating bar at the bottom of the screen switches between:
 
 - **Games**: the nights, as described above.
 - **NHL**: the standings, by division, as the wild-card race (each division's top 3, then the rest of the conference) or as one league table. A line marks the playoff spots. Your favourite teams are starred.
