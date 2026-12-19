@@ -283,7 +283,11 @@ const proxyBase = () => CONFIG.proxy.replace(/\/$/, '');
 
 async function getJson(url) {
   const res = await fetch(url);
-  if (!res.ok) throw new Error('HTTP ' + res.status);
+  if (!res.ok) {
+    // The proxy says what went wrong upstream in the body of its 502s.
+    const why = res.status === 502 ? (await res.text().catch(() => '')).slice(0, 160) : '';
+    throw new Error('HTTP ' + res.status + (why ? ' · ' + why : ''));
+  }
   return res.json();
 }
 
@@ -768,12 +772,18 @@ function scorersHtml(data) {
   return table({ nameHead: 'Player', list: cols }, rows);
 }
 
+// "top 50 skaters", or "38 Finnish skaters" when there are fewer than 50 of them.
+const statsCount = data => {
+  const n = Array.isArray(data) ? data.length : 50, who = (state.finOnly ? 'Finnish skater' : 'skater') + (n === 1 ? '' : 's');
+  return n < 50 ? `${n} ${who}` : `top 50 ${who}`;
+};
+
 function renderTable() {
   const tab = state.tab, key = viewKey(), v = views[key] || {};
   const nhlName = seasonName(+nhlSeason(today()).slice(4));
   $('titleMain').textContent = { nhl: 'NHL standings', liiga: 'Liiga standings', stats: 'NHL scoring leaders' }[tab];
   $('titleSub').textContent = tab === 'liiga' ? `${seasonName(liigaTableSeason(today()))} regular season`
-    : tab === 'stats' ? `${nhlName} regular season · top 50 ${state.finOnly ? 'Finnish ' : ''}skaters` : `${nhlName} regular season`;
+    : tab === 'stats' ? `${nhlName} regular season · ${statsCount(v.data)}` : `${nhlName} regular season`;
   const list = $('list');
   if (!v.data) {
     if (v.error && !v.loading) {

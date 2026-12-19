@@ -47,12 +47,14 @@ export default {
         isAggregate: 'false', isGame: 'false', start: '0', limit: '50',
         sort: JSON.stringify(SKATER_SORTS[sort]),
         factCayenneExp: 'gamesPlayed>=1',
-        cayenneExp: `gameTypeId=2 and seasonId<=${season} and seasonId>=${season}` + (nat ? ` and nationalityCode="${nat}"` : ''),
+        // The terms must be in this order, or it's "400 Unsupported request (CANONICAL_ORDER)".
+        cayenneExp: `gameTypeId=2 and ${nat ? `nationalityCode="${nat}" and ` : ''}seasonId<=${season} and seasonId>=${season}`,
       });
       const res = await fetch(`https://api.nhle.com/stats/rest/en/skater/summary?${query}`, {
+        headers: UPSTREAM_HEADERS,
         cf: { cacheTtl: 600, cacheEverything: true },
       });
-      if (!res.ok) return new Response('Upstream error', { status: 502, headers: corsHeaders() });
+      if (!res.ok) return upstreamError('NHL stats', res);
       const data = await res.json();
       const players = (data.data || []).map((p) => ({
         id: p.playerId, name: p.skaterFullName, team: p.teamAbbrevs, pos: p.positionCode,
@@ -113,12 +115,22 @@ export default {
   },
 };
 
-// Sort orders for /nhl/skaters. Ties go to more points, then fewer games played.
-const SKATER_SORTS = {
-  points: [{ property: 'points', direction: 'DESC' }, { property: 'goals', direction: 'DESC' }, { property: 'gamesPlayed', direction: 'ASC' }],
-  goals: [{ property: 'goals', direction: 'DESC' }, { property: 'points', direction: 'DESC' }, { property: 'gamesPlayed', direction: 'ASC' }],
-  assists: [{ property: 'assists', direction: 'DESC' }, { property: 'points', direction: 'DESC' }, { property: 'gamesPlayed', direction: 'ASC' }],
-};
+// Sort orders for /nhl/skaters. Ties go to fewer games played, then the player id.
+// The NHL stats API only accepts the sorts nhl.com itself uses: anything else is
+// "400 Unsupported request (SORT)".
+const skaterSort = (stat) => [
+  { property: stat, direction: 'DESC' }, { property: 'gamesPlayed', direction: 'ASC' }, { property: 'playerId', direction: 'ASC' },
+];
+const SKATER_SORTS = { points: skaterSort('points'), goals: skaterSort('goals'), assists: skaterSort('assists') };
+
+// Some APIs refuse requests without a User-Agent, which Workers don't send by default.
+const UPSTREAM_HEADERS = { 'user-agent': 'Mozilla/5.0 (compatible; hoki-proxy)', accept: 'application/json' };
+
+// A 502 that says what the upstream answered, so the app can show it.
+async function upstreamError(name, res) {
+  const body = (await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 120);
+  return new Response(`${name} answered ${res.status}${body ? ': ' + body : ''}`, { status: 502, headers: corsHeaders() });
+}
 
 function slimTeam(t = {}) {
   return { teamId: t.teamId, teamName: t.teamName, goals: t.goals, logos: t.logos };
