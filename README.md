@@ -86,7 +86,7 @@ The floating bar at the bottom of the screen switches between:
 - **Liiga**: the regular-season table, with the same columns as the NHL (W counts overtime and shootout wins, L is losses in regulation, OT is overtime and shootout losses). Lines mark the quarter-final spots (1–6) and the first playoff round (7–10).
 - **Stats**: the NHL scoring leaders: the top 50 skaters of the regular season by points, goals or assists. Tick "Finnish players only" to see just the Finns (by nationality).
 
-The address follows the tab (`#nhl`, `#liiga`, `#stats`), so you can bookmark one. The NHL table always opens on League; the app remembers the last choice above the Stats list and the "Finnish players only" box. The pill behind the current tab and choice slides between them, and the page slides along with it. Pull down to reload a table; tables also reload by themselves when they're over 5 minutes old.
+The address follows the tab (`#nhl`, `#liiga`, `#stats`), so you can bookmark one. The NHL table always opens on League; the app remembers the last choice above the Stats list and the "Finnish players only" box. The pill behind the current tab and choice slides between them, and the page slides along with it. On the NHL and Stats tabs, swipe left or right to move to the next or previous choice. Pull down to reload a table; tables also reload by themselves when they're over 5 minutes old.
 
 Heads-up: the standings and stats include last night's results, so they can give away scores you haven't watched yet.
 

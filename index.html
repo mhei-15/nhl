@@ -208,7 +208,7 @@
       <span>Liiga</span>
     </button>
     <button class="tab" data-tab="stats">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 2.6 4.4M17 6h2.5a2.5 2.5 0 0 1-2.6 4.4"/></svg>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-width="3" d="M6 20v-7M12 20V5M18 20V10"/></svg>
       <span>Stats</span>
     </button>
   </div>
@@ -636,15 +636,28 @@ function setTab(tab) {
   swapList(dir);
 }
 
+// Switch to another choice above the table. Taps fade the list across; swipes slide it (see slideList).
+function setChoice(value) {
+  const seg = SEGS[state.tab];
+  state[seg.key] = value;
+  if (seg.remember) storageSet('hoki-' + seg.key, value);
+  renderSeg();
+  loadView(viewKey());
+}
+// The choice next to the current one (dir +1 = to the right), or null at the end.
+function nextChoice(dir) {
+  const seg = SEGS[state.tab];
+  if (!seg) return null;
+  const values = seg.options.map(o => o[0]), i = values.indexOf(state[seg.key]) + dir;
+  return i >= 0 && i < values.length ? values[i] : null;
+}
+
 $('seg').onclick = e => {
   const b = e.target.closest('button'), seg = SEGS[state.tab];
   if (!b || !seg || state[seg.key] === b.dataset.value) return;
   const values = seg.options.map(o => o[0]);
   const dir = Math.sign(values.indexOf(b.dataset.value) - values.indexOf(state[seg.key]));
-  state[seg.key] = b.dataset.value;
-  if (seg.remember) storageSet('hoki-' + seg.key, b.dataset.value);
-  renderSeg();
-  loadView(viewKey());
+  setChoice(b.dataset.value);
   swapList(dir);
 };
 
@@ -812,15 +825,16 @@ function setX(x, animate) {
   list.style.opacity = x ? String(Math.max(0.3, 1 - Math.abs(x) / (list.offsetWidth || 400))) : '';
 }
 
-// dir +1 = a later night (content leaves to the left), -1 = an earlier night.
-async function slideTo(date, dir) {
+// Slide the list out, call change() to show the next thing, and slide it back in.
+// dir +1 = moving right (content leaves to the left), -1 = moving left.
+async function slideList(dir, change) {
   if (sliding) return;
-  if (date === state.date || date > maxDate()) { setX(0, true); return; }
   sliding = true;
+  swapToken++; // stop a tap's fade from finishing on top of this
   const w = list.offsetWidth || window.innerWidth;
   if (!reduceMotion) { setX(-dir * w, true); await wait(SLIDE_MS); }
   window.scrollTo(0, 0);
-  load(date);
+  change();
   if (!reduceMotion) {
     setX(dir * w * 0.4, false);
     list.style.opacity = '0';
@@ -830,6 +844,20 @@ async function slideTo(date, dir) {
   }
   list.style.transition = '';
   sliding = false;
+}
+
+// dir +1 = a later night, -1 = an earlier night.
+function slideTo(date, dir) {
+  if (sliding) return;
+  if (date === state.date || date > maxDate()) { setX(0, true); return; }
+  slideList(dir, () => load(date));
+}
+
+// Swipe between the choices above the NHL table and the Stats list.
+function slideChoice(dir) {
+  const value = nextChoice(dir);
+  if (!value || sliding) { setX(0, true); return; }
+  slideList(dir, () => { setChoice(value); render(); });
 }
 
 function go(delta) {
@@ -843,7 +871,8 @@ $('today').onclick = () => slideTo(today(), today() > state.date ? 1 : -1);
 $('reveal').onclick = () => { state.revealed = !state.revealed; render(); };
 document.querySelectorAll('.tab').forEach(b => { b.onclick = () => setTab(b.dataset.tab); });
 
-// Swipe sideways: the list follows your finger; let go past 70 px to change night (swipe right = earlier night).
+// Swipe sideways: the list follows your finger; let go past 70 px to change night (swipe right = earlier night),
+// or on the NHL and Stats tabs to change the choice above the table (swipe left = the next one to the right).
 // Pull down at the top of the page: let go past the line to refresh.
 const ptr = $('ptr');
 const PULL_TRIGGER = 60, PULL_MAX = 90;
@@ -860,6 +889,9 @@ async function pullRefresh() {
   ptr.classList.remove('spinning');
   setPull(0, true);
 }
+
+// Games swipes between nights, NHL and Stats between their choices. Liiga has nothing to swipe to.
+const swipeable = () => state.tab === 'games' || !!SEGS[state.tab];
 
 let touch = null;
 document.addEventListener('touchstart', e => {
@@ -881,9 +913,11 @@ document.addEventListener('touchmove', e => {
     }
     return;
   }
-  if (state.tab !== 'games') return; // other tabs have no nights to swipe between
+  if (!swipeable()) return;
   touch.dx = dx;
-  const blocked = dx < 0 && addDays(state.date, 1) > maxDate(); // nothing after tomorrow
+  const blocked = state.tab === 'games'
+    ? dx < 0 && addDays(state.date, 1) > maxDate() // nothing after tomorrow
+    : !nextChoice(dx < 0 ? 1 : -1);                // no choice past the first or last
   if (!reduceMotion) setX(blocked ? dx * 0.25 : dx, false);
 }, { passive: true });
 document.addEventListener('touchend', () => {
@@ -895,9 +929,11 @@ document.addEventListener('touchend', () => {
     else if (pull > 0) setPull(0, true);
     return;
   }
-  if (axis !== 'x' || state.tab !== 'games') return;
+  if (axis !== 'x' || !swipeable()) return;
   const dir = dx > 0 ? -1 : 1;
-  if (Math.abs(dx) > 70 && addDays(state.date, dir) <= maxDate()) slideTo(addDays(state.date, dir), dir);
+  if (Math.abs(dx) <= 70) setX(0, true);
+  else if (state.tab !== 'games') slideChoice(dir);
+  else if (addDays(state.date, dir) <= maxDate()) slideTo(addDays(state.date, dir), dir);
   else setX(0, true);
 }, { passive: true });
 document.addEventListener('touchcancel', () => {
