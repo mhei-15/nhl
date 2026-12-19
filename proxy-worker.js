@@ -3,11 +3,13 @@
 //
 //   /v1/score/YYYY-MM-DD           -> NHL scores for one night (passed through)
 //   /v1/standings/now              -> NHL standings (passed through)
-//   /nhl/skaters?season=20262027&sort=points[&nat=FIN]
+//   /nhl/skaters?season=20262027&sort=points[&nat=FIN][&mark=FIN]
 //                                  -> the top 50 NHL skaters of a regular season,
 //                                     sorted by points, goals or assists, trimmed
 //                                     to a few fields. With nat, only players of
 //                                     that nationality (each one then has nat set).
+//                                     With mark, everyone is listed and the players
+//                                     of that nationality have nat set.
 //   /liiga/games?season=YYYY&team=kalpa
 //                                  -> one team's Liiga games for a season (regular
 //                                     season + playoffs), trimmed to a few fields.
@@ -40,26 +42,28 @@ export default {
       const season = url.searchParams.get('season') || '';
       const sort = url.searchParams.get('sort') || 'points';
       const nat = url.searchParams.get('nat') || '';
-      if (!/^\d{8}$/.test(season) || !SKATER_SORTS[sort] || (nat && !/^[A-Z]{3}$/.test(nat))) {
+      const mark = nat ? '' : url.searchParams.get('mark') || '';
+      const isNat = (v) => !v || /^[A-Z]{3}$/.test(v);
+      if (!/^\d{8}$/.test(season) || !SKATER_SORTS[sort] || !isNat(nat) || !isNat(mark)) {
         return new Response('Bad request', { status: 400, headers: corsHeaders() });
       }
-      const query = new URLSearchParams({
-        isAggregate: 'false', isGame: 'false', start: '0', limit: '50',
-        sort: JSON.stringify(SKATER_SORTS[sort]),
-        factCayenneExp: 'gamesPlayed>=1',
-        // The terms must be in this order, or it's "400 Unsupported request (CANONICAL_ORDER)".
-        cayenneExp: `gameTypeId=2 and ${nat ? `nationalityCode="${nat}" and ` : ''}seasonId<=${season} and seasonId>=${season}`,
-      });
-      const res = await fetch(`https://api.nhle.com/stats/rest/en/skater/summary?${query}`, {
-        headers: UPSTREAM_HEADERS,
-        cf: { cacheTtl: 600, cacheEverything: true },
-      });
+      // The marked nationality's own top 50, sorted the same way, holds every one of
+      // them in the overall top 50. If it fails, the list just goes out unmarked.
+      const [res, marked] = await Promise.all([
+        fetchSkaters(season, sort, nat),
+        mark ? fetchSkaters(season, sort, mark).catch(() => null) : null,
+      ]);
       if (!res.ok) return upstreamError('NHL stats', res);
       const data = await res.json();
+      const markedIds = new Set();
+      if (marked && marked.ok) {
+        const m = await marked.json().catch(() => ({}));
+        (m.data || []).forEach((p) => markedIds.add(p.playerId));
+      }
       const players = (data.data || []).map((p) => ({
         id: p.playerId, name: p.skaterFullName, team: p.teamAbbrevs, pos: p.positionCode,
         gp: p.gamesPlayed, g: p.goals, a: p.assists, p: p.points,
-        ...(nat ? { nat } : {}),
+        ...(nat ? { nat } : markedIds.has(p.playerId) ? { nat: mark } : {}),
       }));
       return new Response(JSON.stringify(players), { headers: jsonHeaders(600) });
     }
@@ -122,6 +126,21 @@ const skaterSort = (stat) => [
   { property: stat, direction: 'DESC' }, { property: 'gamesPlayed', direction: 'ASC' }, { property: 'playerId', direction: 'ASC' },
 ];
 const SKATER_SORTS = { points: skaterSort('points'), goals: skaterSort('goals'), assists: skaterSort('assists') };
+
+// The top 50 skaters of a regular season from the NHL stats API, optionally of one nationality.
+function fetchSkaters(season, sort, nat) {
+  const query = new URLSearchParams({
+    isAggregate: 'false', isGame: 'false', start: '0', limit: '50',
+    sort: JSON.stringify(SKATER_SORTS[sort]),
+    factCayenneExp: 'gamesPlayed>=1',
+    // The terms must be in this order, or it's "400 Unsupported request (CANONICAL_ORDER)".
+    cayenneExp: `gameTypeId=2 and ${nat ? `nationalityCode="${nat}" and ` : ''}seasonId<=${season} and seasonId>=${season}`,
+  });
+  return fetch(`https://api.nhle.com/stats/rest/en/skater/summary?${query}`, {
+    headers: UPSTREAM_HEADERS,
+    cf: { cacheTtl: 600, cacheEverything: true },
+  });
+}
 
 // Some APIs refuse requests without a User-Agent, which Workers don't send by default.
 const UPSTREAM_HEADERS = { 'user-agent': 'Mozilla/5.0 (compatible; hoki-proxy)', accept: 'application/json' };
