@@ -3,10 +3,11 @@
 //
 //   /v1/score/YYYY-MM-DD           -> NHL scores for one night (passed through)
 //   /v1/standings/now              -> NHL standings (passed through)
-//   /nhl/skaters?season=20262027&sort=points
+//   /nhl/skaters?season=20262027&sort=points[&nat=FIN]
 //                                  -> the top 50 NHL skaters of a regular season,
 //                                     sorted by points, goals or assists, trimmed
-//                                     to a few fields.
+//                                     to a few fields. With nat, only players of
+//                                     that nationality (each one then has nat set).
 //   /liiga/games?season=YYYY&team=kalpa
 //                                  -> one team's Liiga games for a season (regular
 //                                     season + playoffs), trimmed to a few fields.
@@ -38,14 +39,15 @@ export default {
     if (url.pathname === '/nhl/skaters') {
       const season = url.searchParams.get('season') || '';
       const sort = url.searchParams.get('sort') || 'points';
-      if (!/^\d{8}$/.test(season) || !SKATER_SORTS[sort]) {
+      const nat = url.searchParams.get('nat') || '';
+      if (!/^\d{8}$/.test(season) || !SKATER_SORTS[sort] || (nat && !/^[A-Z]{3}$/.test(nat))) {
         return new Response('Bad request', { status: 400, headers: corsHeaders() });
       }
       const query = new URLSearchParams({
         isAggregate: 'false', isGame: 'false', start: '0', limit: '50',
         sort: JSON.stringify(SKATER_SORTS[sort]),
         factCayenneExp: 'gamesPlayed>=1',
-        cayenneExp: `gameTypeId=2 and seasonId<=${season} and seasonId>=${season}`,
+        cayenneExp: `gameTypeId=2 and seasonId<=${season} and seasonId>=${season}` + (nat ? ` and nationalityCode="${nat}"` : ''),
       });
       const res = await fetch(`https://api.nhle.com/stats/rest/en/skater/summary?${query}`, {
         cf: { cacheTtl: 600, cacheEverything: true },
@@ -55,6 +57,7 @@ export default {
       const players = (data.data || []).map((p) => ({
         id: p.playerId, name: p.skaterFullName, team: p.teamAbbrevs, pos: p.positionCode,
         gp: p.gamesPlayed, g: p.goals, a: p.assists, p: p.points,
+        ...(nat ? { nat } : {}),
       }));
       return new Response(JSON.stringify(players), { headers: jsonHeaders(600) });
     }

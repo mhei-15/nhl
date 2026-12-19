@@ -69,7 +69,7 @@ The worker only allows these routes:
 
 - `/v1/score/YYYY-MM-DD`: NHL scores, cached for 5 minutes.
 - `/v1/standings/now`: NHL standings, cached for 5 minutes.
-- `/nhl/skaters?season=20262027&sort=points`: the top 50 skaters of an NHL regular season, sorted by `points`, `goals` or `assists`, cached for 10 minutes.
+- `/nhl/skaters?season=20262027&sort=points`: the top 50 skaters of an NHL regular season, sorted by `points`, `goals` or `assists`, cached for 10 minutes. Add `&nat=FIN` for players of one nationality only.
 - `/liiga/games?season=YYYY&team=kalpa`: one team's regular-season and playoff games, cached for 10 minutes. Liiga seasons are named by the year they end, so 2026–27 is `2027`.
 - `/liiga/standings?season=YYYY`: the Liiga regular-season table, cached for 10 minutes.
 
@@ -84,9 +84,9 @@ The floating bar at the bottom of the screen switches between:
 - **Games**: the nights, as described above.
 - **NHL**: the standings as one league table (the default), by division, or as the wild-card race (each division's top 3, then the rest of the conference). A line marks the playoff spots.
 - **Liiga**: the regular-season table, with the same columns as the NHL (W counts overtime and shootout wins, L is losses in regulation, OT is overtime and shootout losses). Lines mark the quarter-final spots (1–6) and the first playoff round (7–10).
-- **Stats**: the NHL scoring leaders: the top 50 skaters of the regular season by points, goals or assists.
+- **Stats**: the NHL scoring leaders: the top 50 skaters of the regular season by points, goals or assists. Tick "Finnish players only" to see just the Finns (by nationality).
 
-The address follows the tab (`#nhl`, `#liiga`, `#stats`), so you can bookmark one. The NHL table always opens on League; the app remembers the last choice above the Stats list. The pill behind the current tab and choice slides between them, and the page slides along with it. Pull down to reload a table; tables also reload by themselves when they're over 5 minutes old.
+The address follows the tab (`#nhl`, `#liiga`, `#stats`), so you can bookmark one. The NHL table always opens on League; the app remembers the last choice above the Stats list and the "Finnish players only" box. The pill behind the current tab and choice slides between them, and the page slides along with it. Pull down to reload a table; tables also reload by themselves when they're over 5 minutes old.
 
 Heads-up: the standings and stats include last night's results, so they can give away scores you haven't watched yet.
 
