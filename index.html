@@ -67,11 +67,16 @@
   h2 { margin: 12px 0 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #4B5563; }
 
   .card { background: var(--card); border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; gap: 14px; box-shadow: 0 1px 2px rgba(17,24,39,0.06); }
+  .card.fav { background: #EFF5FC; box-shadow: 0 1px 2px rgba(17,24,39,0.06), inset 0 0 0 1px #CFE0F3; }
+  .card.fav .side { border-left-color: #DCE8F5; }
+  .card.fav .hidden-score { background: #D5DFEA; }
   .teams { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
   .team { display: flex; align-items: center; gap: 8px; min-height: 30px; }
   .logo { width: 30px; height: 30px; flex-shrink: 0; object-fit: contain; }
   .badge { width: 30px; height: 24px; flex-shrink: 0; border-radius: 6px; background: #374151; color: #FFFFFF; font-family: var(--cond);
     font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+  .flag-logo { width: 30px; flex-shrink: 0; text-align: center; font-size: 24px; line-height: 1; }
+  .who .flag-logo { width: 24px; font-size: 20px; }
   .name { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .star { flex-shrink: 0; }
   .spacer { flex: 1; }
@@ -82,6 +87,7 @@
   .meter { display: flex; gap: 3px; align-items: flex-end; height: 26px; }
   .meter span { width: 5px; border-radius: 2px; background: var(--line); }
   .foot { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .foot b { display: block; margin-top: 3px; font-size: 15px; font-weight: 600; color: var(--ink); text-align: right; }
 
   /* Tabs at the bottom of the screen */
   .tabbar { position: fixed; left: 0; right: 0; bottom: var(--tab-bottom); z-index: 7; display: flex; justify-content: center;
@@ -201,6 +207,10 @@
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg>
       <span>Games</span>
     </button>
+    <button class="tab" data-tab="wjc" hidden>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h10V10a5 5 0 0 1-10 0zM7 5.5H3.5V7A3.5 3.5 0 0 0 7 10.5M17 5.5h3.5V7a3.5 3.5 0 0 1-3.5 3.5M12 15v5.5M8 20.5h8"/></svg>
+      <span>Juniors</span>
+    </button>
     <button class="tab" data-tab="nhl">
       <img class="tab-logo" src="https://assets.nhle.com/logos/nhl/svg/NHL_light.svg" alt="" onerror="this.nextElementSibling.removeAttribute('hidden'); this.remove()">
       <svg hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
@@ -227,7 +237,14 @@ const CONFIG = {
   liigaTeam: 'kalpa',
   // Proxy base URL (see README), e.g. 'https://nhl-proxy.yourname.workers.dev'.
   // Needed for KalPa's games. NHL games try the NHL API directly if it's empty.
-  proxy: 'https://nhl-proxy.unknown92.workers.dev/'
+  proxy: 'https://nhl-proxy.unknown92.workers.dev/',
+  worldJuniors: {
+    favourite: 'FIN',
+    page: '2027_World_Junior_Ice_Hockey_Championships', // the Wikipedia article the games come from
+    utcOffset: '-06:00', // the article's local times. Alberta stays on UTC-6 this winter, which older time zone data doesn't know.
+    // The tab is temporary: it's hidden after this day (Finnish date). The final is on the night of January 5–6.
+    until: '2027-01-12'
+  }
 };
 
 /* ---------- Rating ---------- */
@@ -369,11 +386,108 @@ function fromLiiga(g) {
     rating: 0, noMeter: true }; // KalPa is always on top, so it gets no interest meter
 }
 
+/* ---------- World Juniors, from Wikipedia ---------- */
+const COUNTRIES = { CAN: ['Canada', 'CA'], CZE: ['Czechia', 'CZ'], FIN: ['Finland', 'FI'], GER: ['Germany', 'DE'], LAT: ['Latvia', 'LV'],
+  NOR: ['Norway', 'NO'], SVK: ['Slovakia', 'SK'], SUI: ['Switzerland', 'CH'], SWE: ['Sweden', 'SE'], USA: ['USA', 'US'] };
+const flagEmoji = iso => String.fromCodePoint(...[...iso].map(c => 0x1F1E6 + c.charCodeAt(0) - 65));
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WJC_GAME_MS = 3.5 * 60 * 60 * 1000; // a game is surely over this long after it starts
+
+// The article's source text. Wikipedia's API is open to browsers (origin=*), so this needs no proxy.
+async function fetchWjc() {
+  const query = new URLSearchParams({ action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', redirects: '1',
+    titles: CONFIG.worldJuniors.page, format: 'json', formatversion: '2', origin: '*', maxage: '120', smaxage: '120' });
+  const data = await getJson('https://en.wikipedia.org/w/api.php?' + query);
+  const page = data && data.query && data.query.pages && data.query.pages[0];
+  if (!page || !page.revisions) throw new Error('Unexpected Wikipedia data');
+  const parsed = parseWjc(page.revisions[0].slots.main.content);
+  if (!parsed.games.length) throw new Error('No games found on the Wikipedia page');
+  storageSet('hoki-wjc', JSON.stringify(parsed)); // shown if Wikipedia can't be reached next time
+  return parsed;
+}
+
+// The fields of the {{template}} that starts at position i: { name: value }. Pipes inside
+// nested templates and links don't separate fields.
+function templateFields(text, i) {
+  const parts = [''];
+  let depth = 0;
+  for (; i < text.length; i++) {
+    const two = text.substr(i, 2);
+    if (two === '{{' || two === '[[') { depth++; i++; if (depth > 1) parts[parts.length - 1] += two; }
+    else if (two === '}}' || two === ']]') { depth--; i++; if (!depth) break; parts[parts.length - 1] += two; }
+    else if (text[i] === '|' && depth === 1) parts.push('');
+    else parts[parts.length - 1] += text[i];
+  }
+  const fields = {};
+  for (const p of parts.slice(1)) {
+    const eq = p.indexOf('=');
+    if (eq > 0) fields[p.slice(0, eq).trim()] = p.slice(eq + 1).trim();
+  }
+  return fields;
+}
+
+// The top division's games, and the order of each group's teams in the article's own tables.
+function parseWjc(source) {
+  const text = source.replace(/<!--[\s\S]*?-->/g, '');
+  const games = [], order = {};
+  let phase = '';
+  for (const m of text.matchAll(/^(=+)\s*(.*?)\s*=+\s*$|\{\{\s*(?:ice hockey box|IceHockeybox)\s*(?=\|)|\bteam_order\s*=\s*([A-Z, ]+)/gim)) {
+    if (m[1]) {
+      if (/^Division I\b/.test(m[2])) break; // the lower divisions are further down the same article
+      phase = m[2];
+    } else if (m[3]) order[phase] = m[3].split(',').map(t => t.trim());
+    else {
+      const g = wjcGame(templateFields(text, m.index), phase);
+      if (g) games.push(g);
+    }
+  }
+  return { games, order };
+}
+
+function wjcGame(f, phase) {
+  const plain = v => String(v || '').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1'); // [[link|text]] → text
+  const d = plain(f.date).match(/([A-Z][a-z]+) (\d{1,2}), (\d{4})/), t = plain(f.time).match(/(\d{1,2}):(\d{2})\s*([ap])/i);
+  if (!d || !MONTHS.includes(d[1])) return null;
+  const two = n => String(n).padStart(2, '0');
+  const date = `${d[3]}-${two(MONTHS.indexOf(d[1]) + 1)}-${two(d[2])}`;
+  const time = t ? `${two(+t[1] % 12 + (/p/i.test(t[3]) ? 12 : 0))}:${t[2]}` : '12:00';
+  const team = v => {
+    const code = (String(v || '').match(/\{\{\s*ih[^|{}]*\|\s*([A-Z]{3})\b/) || [])[1];
+    return { code: code || '', label: code ? '' : plain(v).replace(/[^\w /–-]/g, '').trim(), won: /'''/.test(v || '') }; // the winner is in bold
+  };
+  const home = team(f.team1), away = team(f.team2);
+  const score = String(f.score || '').match(/(\d+)\s*(?:–|-|&ndash;)\s*(\d+)/);
+  const how = f.score + ' ' + f.periods;
+  return { phase, date, start: `${date}T${time}:00${CONFIG.worldJuniors.utcOffset}`, home, away,
+    score: score ? [+score[1], +score[2]] : null,
+    finish: /shootout|\bSO\b|\bGWS\b/i.test(how) ? 'SO' : /overtime|\bOT\b/i.test(how) ? 'OT' : '' };
+}
+
+function fromWjc(g) {
+  const fav = CONFIG.worldJuniors.favourite;
+  const team = (t, i) => {
+    const c = COUNTRIES[t.code]; // the knockout teams aren't known at first
+    return { ab: t.code || '?', name: c ? c[0] : t.code || t.label || 'To be decided', flag: c ? flagEmoji(c[1]) : '',
+      score: g.score ? g.score[i] : 0, fav: t.code === fav };
+  };
+  const home = team(g.home, 0), away = team(g.away, 1), start = new Date(g.start), age = Date.now() - start;
+  // The score can be filled in during a game: it's final once the winner is in bold or the game must be over.
+  const finished = !!g.score && home.score !== away.score && (g.home.won || g.away.won || age > WJC_GAME_MS);
+  const hasFav = home.fav || away.fav;
+  return { away, home, finished, start, phase: g.phase, finish: g.finish, highlight: hasFav,
+    live: !finished && age > 0,
+    when: age > WJC_GAME_MS ? 'No result yet' : '',
+    day: addDays(g.date, 1), // same days as the Games tab: a night in Alberta belongs to the next day in Finland
+    status: g.finish ? 'Final/' + g.finish : 'Final',
+    rating: finished ? Math.min(10, rateScore(away.score, home.score, g.finish === 'SO') + (hasFav ? FAV_BONUS : 0)) : 0 };
+}
+
 /* ---------- Rendering ---------- */
-const TABS = ['games', 'nhl', 'liiga', 'stats'];
+const TABS = ['games', 'wjc', 'nhl', 'liiga', 'stats'].filter(t => t !== 'wjc' || today() <= CONFIG.worldJuniors.until);
 // The choices above the NHL table and the Stats list. The first one is the default.
 // The app remembers the Stats choice; the NHL table always opens on League.
 const SEGS = {
+  wjc: { key: 'wjcView', options: [['games', 'Games'], ['groups', 'Groups']] },
   nhl: { key: 'nhlView', options: [['league', 'League'], ['division', 'Division'], ['wildcard', 'Wild card']] },
   stats: { key: 'scorerSort', remember: true, options: [['points', 'Points'], ['goals', 'Goals'], ['assists', 'Assists']] }
 };
@@ -381,7 +495,7 @@ const remembered = seg => {
   const v = SEGS[seg].remember && storageGet('hoki-' + SEGS[seg].key);
   return SEGS[seg].options.some(o => o[0] === v) ? v : SEGS[seg].options[0][0];
 };
-const state = { tab: 'games', nhlView: remembered('nhl'), scorerSort: remembered('stats'), finOnly: storageGet('hoki-finOnly') === '1',
+const state = { tab: 'games', wjcView: remembered('wjc'), nhlView: remembered('nhl'), scorerSort: remembered('stats'), finOnly: storageGet('hoki-finOnly') === '1',
   date: today(), revealed: false, nhl: null, liiga: null, error: null, liigaError: null, loading: true };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -392,7 +506,7 @@ function teamRow(t, other, show) {
   const scoreHtml = show
     ? `<span class="score${t.score < other.score ? ' lose' : ''}">${esc(t.score)}</span>`
     : `<span class="hidden-score" aria-label="Score hidden"></span>`;
-  const logo = t.logo
+  const logo = t.flag ? `<span class="flag-logo" aria-hidden="true">${t.flag}</span>` : t.logo
     ? `<img class="logo" src="${esc(t.logo)}" alt="" data-ab="${esc(t.ab)}" onerror="logoFail(this)">`
     : `<span class="badge">${esc(t.ab)}</span>`;
   return `<div class="team">${logo}<span class="name">${esc(t.name)}</span>${t.fav ? STAR : ''}<span class="spacer"></span>${scoreHtml}</div>`;
@@ -419,8 +533,8 @@ function card(g) {
   const show = g.finished && state.revealed;
   const side = g.finished
     ? `${g.noMeter ? '' : meter(g.rating)}${state.revealed ? `<span class="foot">${g.status}</span>` : ''}`
-    : `<span class="foot">${g.live ? 'Still playing' : 'Not started'}</span>`;
-  return `<article class="card">
+    : `<span class="foot">${g.when || (g.live ? 'Still playing' : 'Not started')}</span>`;
+  return `<article class="card${g.highlight ? ' fav' : ''}">
     <div class="teams">${teamRow(g.away, g.home, show)}${teamRow(g.home, g.away, show)}</div>
     <div class="side">${side}</div>
   </article>`;
@@ -432,7 +546,9 @@ function render() {
   const games = state.tab === 'games';
   renderTabs();
   $('dateRow').hidden = !games;
-  $('revealBar').hidden = !games;
+  $('revealBar').hidden = !games && !(state.tab === 'wjc' && state.wjcView === 'games');
+  $('reveal').setAttribute('aria-pressed', String(state.revealed));
+  $('revealLabel').textContent = state.revealed ? 'Hide scores' : 'Show scores';
   $('titleRow').hidden = games;
   $('today').hidden = !games || state.date === today();
   $('finRow').hidden = state.tab !== 'stats';
@@ -446,8 +562,6 @@ function renderGames() {
   $('dateMain').textContent = prettyDate(date);
   $('next').disabled = date >= maxDate();
   $('todayTag').hidden = date !== today();
-  $('reveal').setAttribute('aria-pressed', String(state.revealed));
-  $('revealLabel').textContent = state.revealed ? 'Hide scores' : 'Show scores';
   const list = $('list');
 
   if (state.loading) {
@@ -547,6 +661,7 @@ const OLD_PROXY = 'The proxy needs updating: deploy the new proxy-worker.js (see
 
 async function fetchView(key) {
   if (key === 'nhl') return fetchNhl('/v1/standings/now');
+  if (key === 'wjc') return fetchWjc();
   if (!CONFIG.proxy) throw new Error('no proxy');
   const [, sort, nat] = key.split(':');
   const url = key === 'liiga'
@@ -561,6 +676,7 @@ async function fetchView(key) {
 
 function loadView(key, { force = false } = {}) {
   const v = views[key] || (views[key] = {});
+  if (key === 'wjc' && !v.data) { try { v.data = JSON.parse(storageGet('hoki-wjc')); v.at = 0; } catch (e) {} }
   if (v.loading) return v.loading;
   if (!force && v.data && Date.now() - v.at < VIEW_MAX_AGE) return Promise.resolve();
   v.loading = fetchView(key).then(
@@ -583,6 +699,7 @@ let pillsPlaced = false;
 function renderTabs() {
   let current = null;
   document.querySelectorAll('.tab').forEach(b => {
+    b.hidden = !TABS.includes(b.dataset.tab);
     b.setAttribute('aria-current', b.dataset.tab === state.tab ? 'page' : 'false');
     if (b.dataset.tab === state.tab) current = b;
   });
@@ -679,8 +796,8 @@ window.addEventListener('resize', () => { pillsPlaced = false; placePills(); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { pillsPlaced = false; placePills(); });
 
 // A team or player with a logo, a name and an optional second line.
-function who(logo, ab, name, { sub = '', extra = '' } = {}) {
-  const img = logo
+function who(logo, ab, name, { sub = '', extra = '', flag = '' } = {}) {
+  const img = flag ? `<span class="flag-logo" aria-hidden="true">${flag}</span>` : logo
     ? `<img class="logo" src="${esc(logo)}" alt="" data-ab="${esc(ab)}" onerror="logoFail(this)">`
     : `<span class="badge">${esc(ab)}</span>`;
   return `<div class="who">${img}<span class="who-text">${esc(name)}${extra}${sub ? `<span class="who-sub">${esc(sub)}</span>` : ''}</span></div>`;
@@ -693,6 +810,65 @@ function table(cols, rows) {
   const body = rows.map(r => `<tr class="${[r.cut && 'cut', r.cls].filter(Boolean).join(' ')}"><td class="rk">${r.rank}</td><td class="nm">${r.who}</td>${
     r.cells.map((v, i) => `<td class="num ${cols.list[i][1] || ''}">${v}</td>`).join('')}</tr>`).join('');
   return `<div class="table-card"><table class="st"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+}
+
+const startsAt = d => {
+  const parts = { timeZone: 'Europe/Helsinki' };
+  return `${d.toLocaleDateString('en-US', { ...parts, weekday: 'short', month: 'short', day: 'numeric' })}<b>${d.toLocaleTimeString('en-GB', { ...parts, hour: '2-digit', minute: '2-digit' })}</b>`;
+};
+
+// Finished games by day, the latest day first. Finland's game is on top of each day, then the best ones.
+// The games to come are at the end, in the order they're played.
+function wjcGamesHtml(data) {
+  const games = data.games.map(fromWjc).sort((x, y) => x.start - y.start);
+  const done = games.filter(g => g.finished), live = games.filter(g => g.live), next = games.filter(g => !g.finished && !g.live);
+  let html = live.length ? '<h2>Still playing</h2>' + live.map(card).join('') : '';
+  for (const day of uniq(done.map(g => g.day)).reverse()) {
+    html += `<h2>${day === today() ? 'Today' : prettyDate(day)}</h2>` + done.filter(g => g.day === day).sort((x, y) => y.highlight - x.highlight || byRating(x, y)).map(card).join('');
+  }
+  let phase = null;
+  for (const g of next) {
+    const p = /^Group/.test(g.phase) ? 'Group games' : g.phase;
+    if (p !== phase) html += `<h2>Coming up${p ? ' · ' + esc(p) : ''}</h2>`;
+    phase = p;
+    html += card({ ...g, when: startsAt(g.start) });
+  }
+  return html;
+}
+
+// A group's table from its finished games: 3 points for a win, 2 for an overtime or shootout win, 1 for losing one.
+// order is the article's own table, for the ties those can't settle.
+function groupTable(games, order) {
+  const tally = list => {
+    const rows = {};
+    for (const g of list) for (const [me, other] of [[g.home, g.away], [g.away, g.home]]) {
+      const t = rows[me.ab] || (rows[me.ab] = { team: me, gp: 0, w: 0, l: 0, ot: 0, pts: 0, gf: 0, diff: 0 });
+      if (!g.finished) continue;
+      const won = me.score > other.score;
+      t.gp++; t.gf += me.score; t.diff += me.score - other.score;
+      if (won) t.w++; else if (g.finish) t.ot++; else t.l++;
+      t.pts += won ? (g.finish ? 2 : 3) : (g.finish ? 1 : 0);
+    }
+    return rows;
+  };
+  const all = tally(games);
+  // Teams level on points are split by the games between them, then by the article's order.
+  const mini = {};
+  for (const t of Object.values(all)) {
+    const tied = Object.values(all).filter(o => o.pts === t.pts).map(o => o.team.ab);
+    mini[t.team.ab] = tally(games.filter(g => tied.includes(g.home.ab) && tied.includes(g.away.ab)))[t.team.ab] || { pts: 0, diff: 0, gf: 0 };
+  }
+  const better = (x, y) => y.pts - x.pts || y.diff - x.diff || y.gf - x.gf;
+  return Object.values(all).sort((x, y) => y.pts - x.pts || better(mini[x.team.ab], mini[y.team.ab]) || order.indexOf(x.team.ab) - order.indexOf(y.team.ab));
+}
+
+function wjcGroupsHtml(data) {
+  const games = data.games.map(fromWjc).filter(g => /^Group/.test(g.phase));
+  if (!games.length) return '<div class="msg">No World Juniors groups yet.</div>';
+  return uniq(games.map(g => g.phase)).map(name => `<h2>${esc(name)}</h2>` + table(NHL_COLS,
+    groupTable(games.filter(g => g.phase === name), data.order[name] || []).map((t, i) => ({ rank: i + 1, cut: i === 3, cls: t.team.fav ? 'fin' : '',
+      who: who('', t.team.ab, t.team.name, { flag: t.team.flag, extra: t.team.fav ? ' ' + STAR : '' }), cells: [t.gp, t.w, t.l, t.ot, t.pts] })))).join('') +
+    '<p class="legend">The top 4 in each group go to the quarter-finals and the last ones play a relegation game. A win is 3 points, an overtime or shootout win 2, and an overtime or shootout loss 1.</p>';
 }
 
 const NHL_COLS = { list: [['GP'], ['W'], ['L'], ['OT'], ['Pts', 'pts']] };
@@ -802,8 +978,9 @@ const statsCount = data => {
 function renderTable() {
   const tab = state.tab, key = viewKey(), v = views[key] || {};
   const nhlName = seasonName(+nhlSeason(today()).slice(4));
-  $('titleMain').textContent = { nhl: 'NHL standings', liiga: 'Liiga standings', stats: 'NHL scoring leaders' }[tab];
-  $('titleSub').textContent = tab === 'liiga' ? `${seasonName(liigaTableSeason(today()))} regular season`
+  $('titleMain').textContent = { wjc: 'World Juniors', nhl: 'NHL standings', liiga: 'Liiga standings', stats: 'NHL scoring leaders' }[tab];
+  $('titleSub').textContent = tab === 'wjc' ? (state.wjcView === 'games' ? 'Finland first, then the best games of each day' : 'Group standings')
+    : tab === 'liiga' ? `${seasonName(liigaTableSeason(today()))} regular season`
     : tab === 'stats' ? `${nhlName} regular season · ${statsCount(v.data)}` : `${nhlName} regular season`;
   const list = $('list');
   if (!v.data) {
@@ -814,7 +991,7 @@ function renderTable() {
     } else list.innerHTML = '<h2>&nbsp;</h2><div class="skeleton" style="height:420px"></div>';
     return;
   }
-  let html = tab === 'nhl' ? nhlStandingsHtml(v.data) : tab === 'liiga' ? liigaStandingsHtml(v.data) : scorersHtml(v.data);
+  let html = tab === 'wjc' ? (state.wjcView === 'games' ? wjcGamesHtml : wjcGroupsHtml)(v.data) : tab === 'nhl' ? nhlStandingsHtml(v.data) : tab === 'liiga' ? liigaStandingsHtml(v.data) : scorersHtml(v.data);
   if (v.error) html += `<p class="note">Couldn't update: ${esc(v.error)}</p>`;
   list.innerHTML = html;
 }

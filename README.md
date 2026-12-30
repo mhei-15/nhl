@@ -1,6 +1,6 @@
 # Hoki
 
-A one-page mobile web app that lists last night's NHL games, plus KalPa's Liiga game, without scores. Games are ranked by how worth watching they are. Other tabs show the NHL and Liiga standings and the NHL scoring leaders.
+A one-page mobile web app that lists last night's NHL games, plus KalPa's Liiga game, without scores. Games are ranked by how worth watching they are. Other tabs show the NHL and Liiga standings, the NHL scoring leaders and, for now, the World Juniors.
 
 ## Files
 
@@ -16,7 +16,13 @@ At the top of the `<script>` in `index.html`:
 const CONFIG = {
   favourites: ['EDM', 'COL', 'TOR', 'ANA', 'MTL'], // NHL, most favourite first
   liigaTeam: 'kalpa',                               // Liiga team shown at the top
-  proxy: ''                                         // your worker URL
+  proxy: '',                                        // your worker URL
+  worldJuniors: {
+    favourite: 'FIN',                               // gets the star, the highlight and +2 bars
+    page: '2027_World_Junior_Ice_Hockey_Championships', // Wikipedia article
+    utcOffset: '-06:00',                            // the article's local times
+    until: '2027-01-12'                             // last day the tab is shown
+  }
 };
 ```
 
@@ -82,11 +88,19 @@ Team logos come from the NHL's and Liiga's own servers. The NHL logo on the tab 
 The floating bar at the bottom of the screen switches between:
 
 - **Games**: the nights, as described above.
+- **Juniors** (temporary): the 2027 World Junior Championship. See below.
 - **NHL**: the standings as one league table (the default), by division, or as the wild-card race (each division's top 3, then the rest of the conference). A line marks the playoff spots.
 - **Liiga**: the regular-season table, with the same columns as the NHL (W counts overtime and shootout wins, L is losses in regulation, OT is overtime and shootout losses). Lines mark the quarter-final spots (1–6) and the first playoff round (7–10).
 - **Stats**: the NHL scoring leaders: the top 50 skaters of the regular season by points, goals or assists. Finnish players (by nationality) are highlighted with a flag; tick "Finnish players only" to see just the Finns.
 
-The address follows the tab (`#nhl`, `#liiga`, `#stats`), so you can bookmark one. The NHL table always opens on League; the app remembers the last choice above the Stats list and the "Finnish players only" box. The pill behind the current tab and choice slides between them, and the page slides along with it. On the NHL and Stats tabs, swipe left or right to move to the next or previous choice. Pull down to reload a table; tables also reload by themselves when they're over 5 minutes old.
+The address follows the tab (`#wjc`, `#nhl`, `#liiga`, `#stats`), so you can bookmark one. The NHL table always opens on League; the app remembers the last choice above the Stats list and the "Finnish players only" box. The pill behind the current tab and choice slides between them, and the page slides along with it. On the Juniors, NHL and Stats tabs, swipe left or right to move to the next or previous choice. Pull down to reload a table; tables also reload by themselves when they're over 5 minutes old.
 
 Heads-up: the standings and stats include last night's results, so they can give away scores you haven't watched yet.
 
+## World Juniors (temporary)
+
+- **Games** lists the finished games by day, the latest day first, with the same interest bars and hidden scores as the Games tab. The days are the same Finnish days too. Finland's games have a star and a highlight, get +2 bars and come first in their day. The games to come are at the end, with Finnish start times.
+- **Groups** shows the two group tables, worked out from the results.
+- The games come from the tournament's Wikipedia article, read straight from the browser, so this tab doesn't need the proxy. Volunteers fill in the results, so a new one can take a while to show up, and a big change to the article's layout could break the tab. If Wikipedia can't be reached, the last games that loaded are shown with a "Couldn't update" note.
+- Heads-up: the group tables and the names of the teams in upcoming knockout games give away results.
+- The tab hides itself after `worldJuniors.until`. To use it for another year, change `page`, `utcOffset` and `until`, and add any new countries to `COUNTRIES`.
