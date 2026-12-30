@@ -479,7 +479,8 @@ function fromWjc(g) {
     when: age > WJC_GAME_MS ? 'No result yet' : '',
     day: addDays(g.date, 1), // same days as the Games tab: a night in Alberta belongs to the next day in Finland
     status: g.finish ? 'Final/' + g.finish : 'Final',
-    rating: finished ? Math.min(10, rateScore(away.score, home.score, g.finish === 'SO') + (hasFav ? FAV_BONUS : 0)) : 0 };
+    noMeter: hasFav, // Finland's games are always on top, so they get no interest meter
+    rating: finished ? Math.min(10, rateScore(away.score, home.score, g.finish === 'SO')) : 0 };
 }
 
 /* ---------- Rendering ---------- */
@@ -978,7 +979,7 @@ const statsCount = data => {
 function renderTable() {
   const tab = state.tab, key = viewKey(), v = views[key] || {};
   const nhlName = seasonName(+nhlSeason(today()).slice(4));
-  $('titleMain').textContent = { wjc: 'World Juniors', nhl: 'NHL standings', liiga: 'Liiga standings', stats: 'NHL scoring leaders' }[tab];
+  $('titleMain').textContent = { wjc: 'WJC 2027', nhl: 'NHL standings', liiga: 'Liiga standings', stats: 'NHL scoring leaders' }[tab];
   $('titleSub').textContent = tab === 'wjc' ? (state.wjcView === 'games' ? 'Finland first, then the best games of each day' : 'Group standings')
     : tab === 'liiga' ? `${seasonName(liigaTableSeason(today()))} regular season`
     : tab === 'stats' ? `${nhlName} regular season · ${statsCount(v.data)}` : `${nhlName} regular season`;

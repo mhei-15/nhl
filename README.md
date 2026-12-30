@@ -18,7 +18,7 @@ const CONFIG = {
   liigaTeam: 'kalpa',                               // Liiga team shown at the top
   proxy: '',                                        // your worker URL
   worldJuniors: {
-    favourite: 'FIN',                               // gets the star, the highlight and +2 bars
+    favourite: 'FIN',                               // gets the star and the highlight, no meter
     page: '2027_World_Junior_Ice_Hockey_Championships', // Wikipedia article
     utcOffset: '-06:00',                            // the article's local times
     until: '2027-01-12'                             // last day the tab is shown
@@ -99,7 +99,7 @@ Heads-up: the standings and stats include last night's results, so they can give
 
 ## World Juniors (temporary)
 
-- **Games** lists the finished games by day, the latest day first, with the same interest bars and hidden scores as the Games tab. The days are the same Finnish days too. Finland's games have a star and a highlight, get +2 bars and come first in their day. The games to come are at the end, with Finnish start times.
+- **Games** lists the finished games by day, the latest day first, with the same interest bars and hidden scores as the Games tab. The days are the same Finnish days too. Finland's games have a star and a highlight and come first in their day, with no meter (like KalPa's). The games to come are at the end, with Finnish start times.
 - **Groups** shows the two group tables, worked out from the results.
 - The games come from the tournament's Wikipedia article, read straight from the browser, so this tab doesn't need the proxy. Volunteers fill in the results, so a new one can take a while to show up, and a big change to the article's layout could break the tab. If Wikipedia can't be reached, the last games that loaded are shown with a "Couldn't update" note.
 - Heads-up: the group tables and the names of the teams in upcoming knockout games give away results.
